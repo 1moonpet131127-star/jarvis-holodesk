@@ -300,7 +300,7 @@ python gradio_app.py
 |---|---|
 | `index.html` 스크립트 문법 — Node 22 `--check` (importmap JSON + 클래식 스크립트 2개 + ES 모듈) | ✅ 오류 0건 |
 | `sw.js` — Node 22 `--check` / `manifest.webmanifest` JSON 파싱 | ✅ 통과 |
-| HTML ID 중복·JS가 참조하는 모든 ID 존재 & CSS 중괄호 균형 | ✅ ID 121개 중복 0 · 누락 0 · 중괄호 353/353 |
+| HTML ID 중복·JS가 참조하는 모든 ID 존재 & CSS 중괄호 균형 | ✅ ID 121개 중복 0 · 누락 0 · 중괄호 355/355 |
 | 아이콘 `icon-192.png`·`icon-512.png` 실제 크기 | ✅ 192×192 / 512×512 PNG (Pillow로 직접 생성) |
 | `start_jarvis_holodesk.sh` — `bash -n` | ✅ 통과 |
 | 스크립트로 서버 기동(`0.0.0.0:8090`) → `http://127.0.0.1:8090/index.html`, `http://0.0.0.0:8090/index.html` 응답 | ✅ HTTP 200. 콘솔에 자동 감지된 사설 IP로 `핸드폰·패드 크롬에서 접속: http://<PC_IP>:8090`와 Windows 방화벽 안내 출력 확인 |
