@@ -18,13 +18,50 @@
    JARVIS HoloDesk — Stark-style HUD & workbench
    ============================================================ */
 :root{
-  --cy:#4fe6ff; --cy2:#23a8ff; --am:#ffb454; --mg:#b98bff; --red:#ff5d73; --green:#55f2b0;
+  --cy:#4fe6ff; --cy2:#23a8ff; --cy-rgb:79,230,255; --cy2-rgb:35,168,255; --cy-bright:#8df1ff;
+  --am:#ffb454; --mg:#b98bff; --red:#ff5d73; --green:#55f2b0;
+  --ctl-rgb:8,30,50; --ctl2-rgb:18,64,100; --deep-rgb:2,14,26;
   --bg:#020811; --text:#dff6ff; --dim:#7fa8bd;
-  --line:rgba(79,230,255,.28); --line-strong:rgba(79,230,255,.55);
+  --line:rgba(var(--cy-rgb),.28); --line-strong:rgba(var(--cy-rgb),.55);
   --glass:linear-gradient(160deg, rgba(6,27,46,.80), rgba(2,12,23,.62));
+  --bg-a:rgba(24,96,150,.38); --bg-b:rgba(120,60,210,.20); --bg-c:rgba(20,120,150,.18); --bg-top:#030c18; --bg-bot:#01040a;
+  --boot-a:rgba(8,38,66,.86); --boot-b:rgba(1,5,10,.96);
   --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
   --sans: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
+/* ===== v3: 4 hologram colour themes (body[data-theme]) — CSS 변수 전체 동기화 ===== */
+body[data-theme="gold"]{
+  --cy:#ffc24d; --cy2:#ff8a1f; --cy-rgb:255,194,77; --cy2-rgb:255,138,31; --cy-bright:#ffe39a;
+  --ctl-rgb:44,28,8; --ctl2-rgb:96,58,14; --deep-rgb:24,14,4;
+  --bg:#0b0602; --text:#fff3df; --dim:#bfa37a;
+  --line:rgba(var(--cy-rgb),.30); --line-strong:rgba(var(--cy-rgb),.58);
+  --glass:linear-gradient(160deg, rgba(40,26,8,.82), rgba(16,9,2,.64));
+  --bg-a:rgba(160,96,24,.36); --bg-b:rgba(190,50,20,.18); --bg-c:rgba(150,110,20,.16); --bg-top:#120a02; --bg-bot:#040201;
+  --boot-a:rgba(70,44,10,.88); --boot-b:rgba(8,4,1,.96);
+}
+body[data-theme="crimson"]{
+  --cy:#ff5566; --cy2:#d7203a; --cy-rgb:255,85,102; --cy2-rgb:215,32,58; --cy-bright:#ffb0b8;
+  --ctl-rgb:50,10,16; --ctl2-rgb:108,20,32; --deep-rgb:26,4,8;
+  --bg:#0d0306; --text:#ffe9ec; --dim:#c08f97;
+  --line:rgba(var(--cy-rgb),.30); --line-strong:rgba(var(--cy-rgb),.58);
+  --glass:linear-gradient(160deg, rgba(44,8,14,.82), rgba(18,3,6,.64));
+  --bg-a:rgba(150,24,40,.36); --bg-b:rgba(120,20,80,.18); --bg-c:rgba(150,40,40,.16); --bg-top:#140408; --bg-bot:#050102;
+  --boot-a:rgba(70,12,20,.88); --boot-b:rgba(8,1,2,.96);
+}
+body[data-theme="emerald"]{
+  --cy:#3dffa8; --cy2:#12c97a; --cy-rgb:61,255,168; --cy2-rgb:18,201,122; --cy-bright:#a4ffd2;
+  --ctl-rgb:6,34,24; --ctl2-rgb:14,84,56; --deep-rgb:2,20,13;
+  --bg:#02100a; --text:#e2fff2; --dim:#7fb69c;
+  --line:rgba(var(--cy-rgb),.30); --line-strong:rgba(var(--cy-rgb),.58);
+  --glass:linear-gradient(160deg, rgba(6,34,22,.82), rgba(2,14,9,.64));
+  --bg-a:rgba(18,140,90,.34); --bg-b:rgba(60,120,30,.16); --bg-c:rgba(20,130,90,.16); --bg-top:#03140c; --bg-bot:#010604;
+  --boot-a:rgba(8,62,40,.88); --boot-b:rgba(1,6,4,.96);
+}
+/* SVG 아이콘의 하드코딩된 시안 스트로크도 테마 색을 따라간다 */
+#hud svg [stroke="#4fe6ff"], #bootOverlay svg [stroke="#4fe6ff"]{stroke:var(--cy);}
+#hud svg [stroke="#23a8ff"], #bootOverlay svg [stroke="#23a8ff"]{stroke:var(--cy2);}
+#hud svg [fill="#a8f6ff"], #bootOverlay svg [fill="#a8f6ff"]{fill:var(--cy-bright);}
+#hud svg [fill="#4fe6ff"]{fill:var(--cy);}
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 [hidden]{display:none !important;}
 html,body{margin:0; padding:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text); font-family:var(--sans);}
@@ -34,15 +71,15 @@ svg{display:block;}
 /* ---------- Background layers ---------- */
 #bgFallback{position:fixed; inset:0; z-index:0; overflow:hidden;
   background:
-    radial-gradient(ellipse at 50% 28%, rgba(24,96,150,.38), transparent 62%),
-    radial-gradient(ellipse at 82% 92%, rgba(120,60,210,.20), transparent 58%),
-    radial-gradient(ellipse at 10% 85%, rgba(20,120,150,.18), transparent 55%),
-    linear-gradient(180deg,#030c18,#01040a 72%);
+    radial-gradient(ellipse at 50% 28%, var(--bg-a), transparent 62%),
+    radial-gradient(ellipse at 82% 92%, var(--bg-b), transparent 58%),
+    radial-gradient(ellipse at 10% 85%, var(--bg-c), transparent 55%),
+    linear-gradient(180deg, var(--bg-top), var(--bg-bot) 72%);
 }
 #bgFallback::before{content:""; position:absolute; left:-25%; right:-25%; bottom:-2%; height:48%;
   background-image:
-    linear-gradient(rgba(79,230,255,.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(79,230,255,.16) 1px, transparent 1px);
+    linear-gradient(rgba(var(--cy-rgb),.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--cy-rgb),.16) 1px, transparent 1px);
   background-size:64px 64px;
   transform:perspective(520px) rotateX(72deg); transform-origin:bottom center;
   -webkit-mask-image:linear-gradient(to top, rgba(0,0,0,.9) 10%, transparent 92%);
@@ -50,7 +87,7 @@ svg{display:block;}
   animation:gridScroll 5s linear infinite;
 }
 #bgFallback::after{content:""; position:absolute; inset:-20%;
-  background:radial-gradient(circle at 50% 42%, rgba(79,230,255,.12), transparent 34%);
+  background:radial-gradient(circle at 50% 42%, rgba(var(--cy-rgb),.12), transparent 34%);
   animation:auraPulse 6s ease-in-out infinite;}
 @keyframes gridScroll{from{background-position:0 0,0 0;} to{background-position:0 64px,0 0;}}
 @keyframes auraPulse{0%,100%{opacity:.55;} 50%{opacity:1;}}
@@ -61,9 +98,9 @@ body.cam-on #videoWrap{opacity:1;}
 body.cam-rear #webcam{transform:none;}
 #videoTint{position:absolute; inset:0;
   background:
-    repeating-linear-gradient(0deg, rgba(79,230,255,.045) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, rgba(2,14,28,.62), rgba(2,16,30,.22) 38%, rgba(2,10,20,.68)),
-    radial-gradient(ellipse at 50% 45%, rgba(35,168,255,.10), transparent 62%);}
+    repeating-linear-gradient(0deg, rgba(var(--cy-rgb),.045) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgba(var(--deep-rgb),.62), rgba(2,16,30,.22) 38%, rgba(var(--deep-rgb),.68)),
+    radial-gradient(ellipse at 50% 45%, rgba(var(--cy2-rgb),.10), transparent 62%);}
 #handCanvas{position:fixed; inset:0; z-index:3; width:100%; height:100%; pointer-events:none;}
 #gl{position:fixed; inset:0; z-index:4; width:100%; height:100%; display:block; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
 #gl:active{cursor:grabbing;}
@@ -78,7 +115,7 @@ body.cam-rear #webcam{transform:none;}
   background:var(--glass);
   border:1px solid var(--line); border-radius:14px;
   -webkit-backdrop-filter:blur(13px) saturate(1.25); backdrop-filter:blur(13px) saturate(1.25);
-  box-shadow:0 10px 34px rgba(0,0,0,.38), inset 0 0 26px rgba(40,160,255,.06), 0 0 0 1px rgba(0,0,0,.35);
+  box-shadow:0 10px 34px rgba(0,0,0,.38), inset 0 0 26px rgba(var(--cy2-rgb),.06), 0 0 0 1px rgba(0,0,0,.35);
 }
 .panel::before,.panel::after{content:""; position:absolute; width:16px; height:16px; pointer-events:none; opacity:.9;}
 .panel::before{top:-1px; left:-1px; border-top:2px solid var(--cy); border-left:2px solid var(--cy); border-top-left-radius:14px;}
@@ -95,21 +132,21 @@ body.cam-rear #webcam{transform:none;}
 
 /* ---------- Brand (top-left) ---------- */
 .brand{top:18px; left:18px; display:flex; align-items:center; gap:13px; padding:11px 18px 11px 13px; min-width:315px;}
-.brand-logo{width:46px; height:46px; flex:none; filter:drop-shadow(0 0 8px rgba(79,230,255,.55)); animation:logoSpin 26s linear infinite;}
+.brand-logo{width:46px; height:46px; flex:none; filter:drop-shadow(0 0 8px rgba(var(--cy-rgb),.55)); animation:logoSpin 26s linear infinite;}
 @keyframes logoSpin{to{transform:rotate(360deg);}}
 .brand-txt h1{margin:0; font-size:19px; letter-spacing:.24em; font-weight:800; color:#eafcff;
-  text-shadow:0 0 14px rgba(79,230,255,.65), 0 0 2px rgba(79,230,255,.9); white-space:nowrap;}
+  text-shadow:0 0 14px rgba(var(--cy-rgb),.65), 0 0 2px rgba(var(--cy-rgb),.9); white-space:nowrap;}
 .brand-txt h1 span{color:var(--cy); font-weight:700;}
 .brand-sub{margin-top:3px; font-size:9px; letter-spacing:.3em; color:var(--dim); white-space:nowrap;}
 .brand-clock{margin-top:5px; font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--cy); opacity:.92; white-space:nowrap;}
 .brand-clock .sep{color:var(--dim); margin:0 5px;}
-#btnFullscreen{margin-left:6px; width:30px; height:30px; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line); background:rgba(8,30,50,.5); color:var(--cy); cursor:pointer; transition:.15s;}
-#btnFullscreen:hover{background:rgba(24,90,140,.6); box-shadow:0 0 12px rgba(79,230,255,.35);}
+#btnFullscreen{margin-left:6px; width:30px; height:30px; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line); background:rgba(var(--ctl-rgb),.5); color:var(--cy); cursor:pointer; transition:.15s;}
+#btnFullscreen:hover{background:rgba(24,90,140,.6); box-shadow:0 0 12px rgba(var(--cy-rgb),.35);}
 
 /* ---------- Right column (telemetry + AI + legend) ---------- */
-#rightCol{top:18px; right:18px; width:300px; height:calc(100vh - 18px - var(--dock-h, 92px) - 28px); display:flex; flex-direction:column; gap:10px; align-items:stretch; pointer-events:none; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(79,230,255,.3) transparent; padding-right:2px;}
+#rightCol{top:18px; right:18px; width:300px; height:calc(100vh - 18px - var(--dock-h, 92px) - 28px); display:flex; flex-direction:column; gap:10px; align-items:stretch; pointer-events:none; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(var(--cy-rgb),.3) transparent; padding-right:2px;}
 #rightCol::-webkit-scrollbar{width:5px;}
-#rightCol::-webkit-scrollbar-thumb{background:rgba(79,230,255,.28); border-radius:3px;}
+#rightCol::-webkit-scrollbar-thumb{background:rgba(var(--cy-rgb),.28); border-radius:3px;}
 #rightCol > #infoCol{display:contents;}
 #rightCol .panel{position:relative; width:100%; pointer-events:auto; flex:none;}
 #telemetry{order:1;} #aiPanel{order:2;} #legendPanel{order:3;}
@@ -117,7 +154,7 @@ body.cam-rear #webcam{transform:none;}
 .m-sheet-close{display:none;}
 #mobileBar{display:none;}
 #telemetry{padding:12px 15px 11px;}
-.tel-row{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:2.5px 0; border-bottom:1px dashed rgba(79,230,255,.10); font-size:12px;}
+.tel-row{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:2.5px 0; border-bottom:1px dashed rgba(var(--cy-rgb),.10); font-size:12px;}
 .tel-row:last-of-type{border-bottom:none;}
 .tel-row .k{color:var(--dim); letter-spacing:.04em; white-space:nowrap; font-size:11px;}
 .tel-row .v{font-family:var(--mono); color:#c8f5ff; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:168px;}
@@ -127,26 +164,26 @@ body.cam-rear #webcam{transform:none;}
 .tel-row .v.dim{color:var(--dim);}
 #tModel{font-family:var(--sans); font-weight:700; font-size:12px;}
 .pills{display:flex; flex-wrap:wrap; gap:5px; margin-top:9px;}
-.pill{font-size:10px; letter-spacing:.08em; padding:3px 8px; border-radius:999px; border:1px solid rgba(127,168,189,.32); color:var(--dim); background:rgba(4,18,30,.5); transition:.2s;}
-.pill.on{border-color:var(--cy); color:#eafcff; background:rgba(35,168,255,.22); box-shadow:0 0 10px rgba(79,230,255,.24), inset 0 0 8px rgba(79,230,255,.15);}
+.pill{font-size:10px; letter-spacing:.08em; padding:3px 8px; border-radius:999px; border:1px solid rgba(127,168,189,.32); color:var(--dim); background:rgba(var(--ctl-rgb),.5); transition:.2s;}
+.pill.on{border-color:var(--cy); color:#eafcff; background:rgba(var(--cy2-rgb),.22); box-shadow:0 0 10px rgba(var(--cy-rgb),.24), inset 0 0 8px rgba(var(--cy-rgb),.15);}
 .pill.warn{border-color:var(--am); color:var(--am); background:rgba(255,180,84,.10);}
 
 /* ---------- Voice console (bottom-left) ---------- */
 #voicePanel{left:18px; bottom:calc(var(--dock-h, 92px) + 28px); width:336px; padding:12px 14px 11px;}
 .voice-top{display:flex; align-items:center; gap:8px;}
 #speechStateText{font-size:11px; color:var(--dim); letter-spacing:.05em; flex:1;}
-#btnMicToggle{display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(8,30,50,.55); color:var(--text); cursor:pointer; transition:.15s;}
-#btnMicToggle:hover{border-color:var(--cy); box-shadow:0 0 10px rgba(79,230,255,.3);}
-#btnMicToggle.on{background:linear-gradient(180deg, rgba(35,168,255,.4), rgba(10,70,110,.55)); border-color:var(--cy); color:#fff;}
+#btnMicToggle{display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(var(--ctl-rgb),.55); color:var(--text); cursor:pointer; transition:.15s;}
+#btnMicToggle:hover{border-color:var(--cy); box-shadow:0 0 10px rgba(var(--cy-rgb),.3);}
+#btnMicToggle.on{background:linear-gradient(180deg, rgba(var(--cy2-rgb),.4), rgba(var(--ctl2-rgb),.55)); border-color:var(--cy); color:#fff;}
 #speechLive{margin:9px 0 8px; padding:8px 10px; min-height:38px; border-radius:9px; font-size:13px; line-height:1.45; color:#eafcff;
-  background:rgba(2,14,26,.6); border:1px solid rgba(79,230,255,.16); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  background:rgba(var(--deep-rgb),.6); border:1px solid rgba(var(--cy-rgb),.16); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 #speechLive.interim{color:var(--dim); font-style:italic;}
-#speechLive .kw{color:var(--cy); font-weight:700; text-shadow:0 0 8px rgba(79,230,255,.6);}
+#speechLive .kw{color:var(--cy); font-weight:700; text-shadow:0 0 8px rgba(var(--cy-rgb),.6);}
 #voiceLog{list-style:none; margin:0; padding:0; max-height:118px; overflow:hidden; display:flex; flex-direction:column; gap:2px;}
-.log-item{display:flex; align-items:baseline; gap:7px; font-size:11.5px; padding:3px 0; border-bottom:1px dashed rgba(79,230,255,.08); line-height:1.35;}
+.log-item{display:flex; align-items:baseline; gap:7px; font-size:11.5px; padding:3px 0; border-bottom:1px dashed rgba(var(--cy-rgb),.08); line-height:1.35;}
 .log-item:last-child{border-bottom:none;}
 .log-time{font-family:var(--mono); font-size:10px; color:var(--dim); flex:none;}
-.badge{font-family:var(--mono); font-size:9px; letter-spacing:.06em; padding:1px 5px; border-radius:4px; flex:none; border:1px solid rgba(79,230,255,.3); color:var(--cy); background:rgba(35,168,255,.12);}
+.badge{font-family:var(--mono); font-size:9px; letter-spacing:.06em; padding:1px 5px; border-radius:4px; flex:none; border:1px solid rgba(var(--cy-rgb),.3); color:var(--cy); background:rgba(var(--cy2-rgb),.12);}
 .badge.UI{color:#9fd1ff; border-color:rgba(120,180,255,.35); background:rgba(80,140,255,.10);}
 .badge.HAND{color:var(--am); border-color:rgba(255,180,84,.4); background:rgba(255,180,84,.10);}
 .badge.SYS{color:var(--dim); border-color:rgba(127,168,189,.3); background:rgba(127,168,189,.08);}
@@ -161,78 +198,78 @@ body.cam-rear #webcam{transform:none;}
 .ai-status .spacer{flex:1;}
 #wakeStatus{color:var(--cy); font-size:10px;}
 #wakeStatus.awake{color:var(--am); font-weight:700; text-shadow:0 0 8px rgba(255,180,84,.55);}
-.mini-btn{font-size:10px; padding:3px 7px; border-radius:7px; border:1px solid var(--line); background:rgba(8,30,50,.55); color:var(--text); cursor:pointer; transition:.15s; white-space:nowrap; letter-spacing:.04em;}
-.mini-btn:hover{border-color:var(--cy); box-shadow:0 0 8px rgba(79,230,255,.25);}
-.mini-btn.on{background:rgba(35,168,255,.28); border-color:var(--cy); color:#fff;}
-#chatLog{flex:1 1 auto; min-height:58px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:4px 2px 6px; scrollbar-width:thin; scrollbar-color:rgba(79,230,255,.35) transparent;}
+.mini-btn{font-size:10px; padding:3px 7px; border-radius:7px; border:1px solid var(--line); background:rgba(var(--ctl-rgb),.55); color:var(--text); cursor:pointer; transition:.15s; white-space:nowrap; letter-spacing:.04em;}
+.mini-btn:hover{border-color:var(--cy); box-shadow:0 0 8px rgba(var(--cy-rgb),.25);}
+.mini-btn.on{background:rgba(var(--cy2-rgb),.28); border-color:var(--cy); color:#fff;}
+#chatLog{flex:1 1 auto; min-height:58px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:4px 2px 6px; scrollbar-width:thin; scrollbar-color:rgba(var(--cy-rgb),.35) transparent;}
 #chatLog::-webkit-scrollbar{width:5px;}
-#chatLog::-webkit-scrollbar-thumb{background:rgba(79,230,255,.3); border-radius:3px;}
+#chatLog::-webkit-scrollbar-thumb{background:rgba(var(--cy-rgb),.3); border-radius:3px;}
 .msg{max-width:92%; padding:6px 9px; border-radius:10px; font-size:11.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word;}
-.msg.ai{align-self:flex-start; background:rgba(10,44,70,.68); border:1px solid rgba(79,230,255,.22); color:#dff6ff; border-top-left-radius:3px;}
-.msg.user{align-self:flex-end; background:rgba(35,120,180,.34); border:1px solid rgba(79,230,255,.34); color:#f0fbff; border-top-right-radius:3px;}
+.msg.ai{align-self:flex-start; background:rgba(var(--ctl2-rgb),.68); border:1px solid rgba(var(--cy-rgb),.22); color:#dff6ff; border-top-left-radius:3px;}
+.msg.user{align-self:flex-end; background:rgba(var(--cy2-rgb),.34); border:1px solid rgba(var(--cy-rgb),.34); color:#f0fbff; border-top-right-radius:3px;}
 .msg.sys{align-self:center; background:transparent; border:none; color:var(--dim); font-size:10px; padding:1px 4px; text-align:center;}
 .msg.typing{color:var(--cy); font-style:italic; opacity:.85;}
 .chat-form{display:flex; gap:5px; margin-top:5px;}
-#chatInput{flex:1; min-width:0; padding:8px 10px; border-radius:9px; border:1px solid rgba(79,230,255,.24); background:rgba(2,14,26,.7); color:#eafcff; font-size:12px; font-family:inherit; outline:none;}
+#chatInput{flex:1; min-width:0; padding:8px 10px; border-radius:9px; border:1px solid rgba(var(--cy-rgb),.24); background:rgba(var(--deep-rgb),.7); color:#eafcff; font-size:12px; font-family:inherit; outline:none;}
 #chatInput::placeholder{color:#5d859b;}
-#chatInput:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(79,230,255,.15), 0 0 12px rgba(79,230,255,.18);}
-#btnChatSend{flex:none; width:34px; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line-strong); background:linear-gradient(180deg, rgba(35,168,255,.45), rgba(10,64,104,.6)); color:#fff; cursor:pointer;}
-#btnChatSend:hover{box-shadow:0 0 12px rgba(79,230,255,.35);}
+#chatInput:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(var(--cy-rgb),.15), 0 0 12px rgba(var(--cy-rgb),.18);}
+#btnChatSend{flex:none; width:34px; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line-strong); background:linear-gradient(180deg, rgba(var(--cy2-rgb),.45), rgba(var(--ctl2-rgb),.6)); color:#fff; cursor:pointer;}
+#btnChatSend:hover{box-shadow:0 0 12px rgba(var(--cy-rgb),.35);}
 #chatChips{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
-.chip{font-size:10px; padding:3px 7px; border-radius:999px; border:1px solid rgba(79,230,255,.24); background:rgba(8,30,50,.5); color:#bfe8fa; cursor:pointer; transition:.15s;}
-.chip:hover{border-color:var(--cy); background:rgba(35,120,180,.3); color:#fff;}
+.chip{font-size:10px; padding:3px 7px; border-radius:999px; border:1px solid rgba(var(--cy-rgb),.24); background:rgba(var(--ctl-rgb),.5); color:#bfe8fa; cursor:pointer; transition:.15s;}
+.chip:hover{border-color:var(--cy); background:rgba(var(--cy2-rgb),.3); color:#fff;}
 
 /* ---------- Legend (right column, bottom) ---------- */
 #legendPanel{padding:9px 13px 8px;}
 .lg-row{display:flex; align-items:flex-start; gap:9px; padding:3px 0; font-size:11.5px; line-height:1.4; color:#c6e8f7;}
-.lg-key{flex:none; min-width:74px; text-align:center; font-size:10.5px; padding:2px 6px; border-radius:6px; border:1px solid rgba(79,230,255,.3); color:var(--cy); background:rgba(35,168,255,.10); font-weight:700;}
+.lg-key{flex:none; min-width:74px; text-align:center; font-size:10.5px; padding:2px 6px; border-radius:6px; border:1px solid rgba(var(--cy-rgb),.3); color:var(--cy); background:rgba(var(--cy2-rgb),.10); font-weight:700;}
 .lg-key.am{color:var(--am); border-color:rgba(255,180,84,.4); background:rgba(255,180,84,.09);}
 
 /* ---------- Scan / progress banner ---------- */
 #scanBanner{top:20px; left:50%; transform:translateX(-50%); width:360px; padding:9px 16px 11px; text-align:center;
-  border-radius:12px; background:rgba(3,17,31,.82); border:1px solid var(--line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
-  opacity:0; transition:opacity .25s; pointer-events:none; box-shadow:0 0 24px rgba(35,168,255,.18);}
+  border-radius:12px; background:rgba(var(--deep-rgb),.82); border:1px solid var(--line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  opacity:0; transition:opacity .25s; pointer-events:none; box-shadow:0 0 24px rgba(var(--cy2-rgb),.18);}
 #scanBanner.show{opacity:1;}
 #scanLabel{font-size:12px; letter-spacing:.14em; color:var(--cy); font-weight:700;}
-#scanTrack{height:4px; margin-top:7px; border-radius:2px; overflow:hidden; background:rgba(79,230,255,.14);}
-#scanBarFill{height:100%; width:0%; border-radius:2px; background:linear-gradient(90deg,#1f8cff,#4fe6ff,#bff7ff); box-shadow:0 0 10px rgba(79,230,255,.8); transition:width .08s linear;}
+#scanTrack{height:4px; margin-top:7px; border-radius:2px; overflow:hidden; background:rgba(var(--cy-rgb),.14);}
+#scanBarFill{height:100%; width:0%; border-radius:2px; background:linear-gradient(90deg,var(--cy2),var(--cy),var(--cy-bright)); box-shadow:0 0 10px rgba(var(--cy-rgb),.8); transition:width .08s linear;}
 #scanBanner.indet #scanBarFill{width:36%; transition:none; animation:indetBar 1.15s ease-in-out infinite;}
 @keyframes indetBar{0%{margin-left:-38%;} 100%{margin-left:102%;}}
 
 /* ---------- Dock ---------- */
 #dock{left:50%; bottom:16px; transform:translateX(-50%); display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 7px;
   max-width:min(1280px, calc(100vw - 20px)); padding:9px 12px; border-radius:18px; pointer-events:auto;
-  background:linear-gradient(180deg, rgba(6,26,45,.82), rgba(2,11,21,.78));
+  background:linear-gradient(180deg, rgba(var(--ctl-rgb),.82), rgba(var(--deep-rgb),.78));
   border:1px solid var(--line); -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25);
-  box-shadow:0 12px 36px rgba(0,0,0,.45), inset 0 0 24px rgba(40,160,255,.06);}
+  box-shadow:0 12px 36px rgba(0,0,0,.45), inset 0 0 24px rgba(var(--cy2-rgb),.06);}
 .dock-group{display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:center;}
 .dock-div{width:1px; height:30px; background:linear-gradient(180deg, transparent, var(--line-strong), transparent); margin:0 3px;}
-.btn{display:inline-flex; align-items:center; gap:6px; padding:8px 10px; border-radius:10px; border:1px solid rgba(79,230,255,.22);
-  background:rgba(8,30,50,.58); color:var(--text); font-size:12px; font-weight:600; letter-spacing:.01em; cursor:pointer; white-space:nowrap; transition:transform .12s, background .15s, border-color .15s, box-shadow .15s;}
+.btn{display:inline-flex; align-items:center; gap:6px; padding:8px 10px; border-radius:10px; border:1px solid rgba(var(--cy-rgb),.22);
+  background:rgba(var(--ctl-rgb),.58); color:var(--text); font-size:12px; font-weight:600; letter-spacing:.01em; cursor:pointer; white-space:nowrap; transition:transform .12s, background .15s, border-color .15s, box-shadow .15s;}
 .btn svg{width:16px; height:16px; flex:none; opacity:.92;}
-.btn:hover{border-color:var(--line-strong); background:rgba(18,64,100,.62); transform:translateY(-1px); box-shadow:0 0 14px rgba(79,230,255,.22);}
+.btn:hover{border-color:var(--line-strong); background:rgba(var(--ctl2-rgb),.62); transform:translateY(-1px); box-shadow:0 0 14px rgba(var(--cy-rgb),.22);}
 .btn:active{transform:translateY(0) scale(.97);}
-.btn.on{background:linear-gradient(180deg, rgba(35,168,255,.40), rgba(10,64,104,.62)); border-color:var(--cy); color:#fff;
-  box-shadow:inset 0 0 12px rgba(79,230,255,.25), 0 0 14px rgba(79,230,255,.28);}
+.btn.on{background:linear-gradient(180deg, rgba(var(--cy2-rgb),.40), rgba(var(--ctl2-rgb),.62)); border-color:var(--cy); color:#fff;
+  box-shadow:inset 0 0 12px rgba(var(--cy-rgb),.25), 0 0 14px rgba(var(--cy-rgb),.28);}
 .btn.warn.on{background:linear-gradient(180deg, rgba(255,180,84,.34), rgba(120,70,16,.5)); border-color:var(--am); box-shadow:inset 0 0 12px rgba(255,180,84,.2), 0 0 14px rgba(255,180,84,.22);}
 .btn:disabled{opacity:.38; cursor:not-allowed; transform:none; box-shadow:none;}
 .btn .lbl-short{display:none;}
-.mbtn{display:inline-flex; align-items:center; gap:7px; padding:6px 10px 6px 7px; border-radius:11px; border:1px solid rgba(79,230,255,.22);
-  background:rgba(8,30,50,.58); color:var(--text); cursor:pointer; transition:transform .12s, background .15s, border-color .15s, box-shadow .15s; text-align:left;}
-.mbtn:hover{border-color:var(--line-strong); background:rgba(18,64,100,.6); transform:translateY(-1px);}
-.mbtn .mnum{font-family:var(--mono); font-size:10px; color:var(--cy); border:1px solid rgba(79,230,255,.35); border-radius:7px; padding:3px 5px; background:rgba(35,168,255,.10); flex:none;}
+.mbtn{display:inline-flex; align-items:center; gap:7px; padding:6px 10px 6px 7px; border-radius:11px; border:1px solid rgba(var(--cy-rgb),.22);
+  background:rgba(var(--ctl-rgb),.58); color:var(--text); cursor:pointer; transition:transform .12s, background .15s, border-color .15s, box-shadow .15s; text-align:left;}
+.mbtn:hover{border-color:var(--line-strong); background:rgba(var(--ctl2-rgb),.6); transform:translateY(-1px);}
+.mbtn .mnum{font-family:var(--mono); font-size:10px; color:var(--cy); border:1px solid rgba(var(--cy-rgb),.35); border-radius:7px; padding:3px 5px; background:rgba(var(--cy2-rgb),.10); flex:none;}
 .mbtn .mtx{display:flex; flex-direction:column; line-height:1.15;}
 .mbtn .mtx b{font-size:12px; font-weight:700; white-space:nowrap;}
 .mbtn .mtx small{font-size:8px; letter-spacing:.12em; color:var(--dim); white-space:nowrap;}
-.mbtn.on{background:linear-gradient(180deg, rgba(35,168,255,.40), rgba(10,64,104,.62)); border-color:var(--cy); box-shadow:inset 0 0 12px rgba(79,230,255,.25), 0 0 14px rgba(79,230,255,.28);}
-.mbtn.on .mnum{background:rgba(79,230,255,.28); color:#fff;}
+.mbtn.on{background:linear-gradient(180deg, rgba(var(--cy2-rgb),.40), rgba(var(--ctl2-rgb),.62)); border-color:var(--cy); box-shadow:inset 0 0 12px rgba(var(--cy-rgb),.25), 0 0 14px rgba(var(--cy-rgb),.28);}
+.mbtn.on .mnum{background:rgba(var(--cy-rgb),.28); color:#fff;}
 .mbtn.on .mtx small{color:#bfeaff;}
 
 /* ---------- Toasts ---------- */
 #toasts{position:fixed; top:86px; left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;}
 .toast{padding:10px 18px; border-radius:11px; font-size:13px; font-weight:600; color:#eafcff;
-  background:rgba(5,24,42,.93); border:1px solid var(--line); border-left:3px solid var(--cy);
-  box-shadow:0 8px 28px rgba(0,0,0,.45), 0 0 18px rgba(79,230,255,.14);
+  background:rgba(var(--ctl-rgb),.93); border:1px solid var(--line); border-left:3px solid var(--cy);
+  box-shadow:0 8px 28px rgba(0,0,0,.45), 0 0 18px rgba(var(--cy-rgb),.14);
   animation:toastIn .25s ease both, toastOut .45s ease 3.1s both;}
 .toast.warn{border-left-color:var(--am);}
 .toast.err{border-left-color:var(--red);}
@@ -242,7 +279,7 @@ body.cam-rear #webcam{transform:none;}
 
 /* ---------- Offline overlay ---------- */
 #offlineOverlay{position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center;
-  background:radial-gradient(ellipse at center, rgba(30,18,4,.90), rgba(2,6,12,.97)); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); padding:20px;}
+  background:radial-gradient(ellipse at center, rgba(30,18,4,.90), rgba(var(--deep-rgb),.97)); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); padding:20px;}
 #offlineOverlay.show{display:flex;}
 .offline-card{width:min(620px, 94vw); padding:30px 34px; border-radius:18px; border:1px solid rgba(255,180,84,.45);
   background:linear-gradient(160deg, rgba(30,22,10,.92), rgba(8,10,16,.92)); text-align:center; box-shadow:0 0 60px rgba(255,180,84,.12);}
@@ -253,68 +290,68 @@ body.cam-rear #webcam{transform:none;}
 
 /* ---------- Boot overlay ---------- */
 #bootOverlay{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px;
-  background:radial-gradient(ellipse at 50% 42%, rgba(8,38,66,.86), rgba(1,5,10,.96) 75%); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+  background:radial-gradient(ellipse at 50% 42%, rgba(var(--ctl-rgb),.86), rgba(var(--deep-rgb),.96) 75%); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
   transition:opacity .55s ease, visibility .55s;}
 body.started #bootOverlay{opacity:0; visibility:hidden; pointer-events:none;}
 .boot-card{position:relative; width:min(760px, 95vw); max-height:95vh; overflow-y:auto; padding:34px 40px 30px; border-radius:24px; text-align:center;
-  background:linear-gradient(165deg, rgba(6,30,52,.90), rgba(2,10,20,.86)); border:1px solid var(--line);
-  box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 30px 80px rgba(0,0,0,.6), inset 0 0 60px rgba(35,168,255,.08), 0 0 90px rgba(35,168,255,.10);}
+  background:linear-gradient(165deg, rgba(var(--ctl-rgb),.90), rgba(var(--deep-rgb),.86)); border:1px solid var(--line);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 30px 80px rgba(0,0,0,.6), inset 0 0 60px rgba(var(--cy2-rgb),.08), 0 0 90px rgba(var(--cy2-rgb),.10);}
 .boot-card::before,.boot-card::after{content:""; position:absolute; width:30px; height:30px; pointer-events:none;}
 .boot-card::before{top:-1px; left:-1px; border-top:3px solid var(--cy); border-left:3px solid var(--cy); border-top-left-radius:24px;}
 .boot-card::after{bottom:-1px; right:-1px; border-bottom:3px solid var(--cy); border-right:3px solid var(--cy); border-bottom-right-radius:24px;}
-.boot-logo{width:86px; height:86px; margin:0 auto 12px; filter:drop-shadow(0 0 16px rgba(79,230,255,.6)); animation:logoSpin 30s linear infinite;}
+.boot-logo{width:86px; height:86px; margin:0 auto 12px; filter:drop-shadow(0 0 16px rgba(var(--cy-rgb),.6)); animation:logoSpin 30s linear infinite;}
 .boot-kicker{font-size:10px; letter-spacing:.42em; color:var(--cy); opacity:.85;}
 .boot-card h1{margin:8px 0 4px; font-size:clamp(24px, 3.4vw, 34px); letter-spacing:.24em; font-weight:800; color:#f0fdff;
-  text-shadow:0 0 22px rgba(79,230,255,.65);}
+  text-shadow:0 0 22px rgba(var(--cy-rgb),.65);}
 .boot-card h1 span{color:var(--cy);}
 .boot-sub{font-size:12px; letter-spacing:.16em; color:var(--dim); margin-bottom:18px;}
 .boot-feats{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; text-align:left; margin:16px 0 18px;}
-.boot-feat{display:flex; gap:9px; align-items:flex-start; padding:8px 10px; border-radius:10px; background:rgba(4,20,36,.55); border:1px solid rgba(79,230,255,.14); font-size:12px; line-height:1.45; color:#cdebfa;}
+.boot-feat{display:flex; gap:9px; align-items:flex-start; padding:8px 10px; border-radius:10px; background:rgba(var(--ctl-rgb),.55); border:1px solid rgba(var(--cy-rgb),.14); font-size:12px; line-height:1.45; color:#cdebfa;}
 .boot-feat b{color:#eafcff;}
 .boot-feat .ic{color:var(--cy); flex:none; margin-top:1px;}
 .boot-actions{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:6px;}
 .btn-primary{display:inline-flex; align-items:center; gap:9px; padding:13px 26px; border-radius:12px; border:none; cursor:pointer;
   font-size:15px; font-weight:800; letter-spacing:.04em; color:#02131f;
-  background:linear-gradient(180deg, #8df1ff, #35c6ff 45%, #1f9dff); box-shadow:0 0 26px rgba(79,230,255,.45), inset 0 1px 0 rgba(255,255,255,.6);
+  background:linear-gradient(180deg, var(--cy-bright), var(--cy) 45%, var(--cy2)); box-shadow:0 0 26px rgba(var(--cy-rgb),.45), inset 0 1px 0 rgba(255,255,255,.6);
   transition:transform .12s, box-shadow .15s;}
-.btn-primary:hover{transform:translateY(-1px); box-shadow:0 0 38px rgba(79,230,255,.65), inset 0 1px 0 rgba(255,255,255,.6);}
+.btn-primary:hover{transform:translateY(-1px); box-shadow:0 0 38px rgba(var(--cy-rgb),.65), inset 0 1px 0 rgba(255,255,255,.6);}
 .btn-primary:active{transform:scale(.98);}
 .btn-ghost{display:inline-flex; align-items:center; gap:8px; padding:13px 20px; border-radius:12px; cursor:pointer; font-size:13px; font-weight:600;
-  color:#cdebfa; background:rgba(8,30,50,.6); border:1px solid var(--line); transition:.15s;}
-.btn-ghost:hover{border-color:var(--cy); box-shadow:0 0 14px rgba(79,230,255,.25);}
+  color:#cdebfa; background:rgba(var(--ctl-rgb),.6); border:1px solid var(--line); transition:.15s;}
+.btn-ghost:hover{border-color:var(--cy); box-shadow:0 0 14px rgba(var(--cy-rgb),.25);}
 .boot-note{margin-top:15px; font-size:11.5px; line-height:1.65; color:var(--dim);}
 .boot-note b{color:#bfeaff;}
 
 /* ---------- Drag & drop overlay ---------- */
 #dropOverlay{position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; pointer-events:none;
-  opacity:0; transition:opacity .2s; background:rgba(2,12,24,.80);}
+  opacity:0; transition:opacity .2s; background:rgba(var(--deep-rgb),.80);}
 body.drag-over #dropOverlay{opacity:1;}
 .drop-inner{padding:34px 54px; border-radius:22px; border:2px dashed var(--cy); text-align:center; color:#eafcff;
-  background:rgba(4,24,42,.85); box-shadow:0 0 60px rgba(79,230,255,.25), inset 0 0 40px rgba(79,230,255,.08);}
+  background:rgba(var(--ctl-rgb),.85); box-shadow:0 0 60px rgba(var(--cy-rgb),.25), inset 0 0 40px rgba(var(--cy-rgb),.08);}
 .drop-inner h3{margin:12px 0 6px; font-size:20px; letter-spacing:.06em; color:var(--cy);}
 .drop-inner p{margin:0; font-size:13px; color:#bfe4f6; line-height:1.6;}
 
 /* ---------- Settings modal ---------- */
 #settingsOverlay{position:fixed; inset:0; z-index:120; display:none; align-items:center; justify-content:center; padding:18px;
-  background:rgba(1,6,12,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+  background:rgba(var(--deep-rgb),.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
 #settingsOverlay.show{display:flex;}
 .settings-card{width:min(540px, 94vw); max-height:92vh; overflow-y:auto; padding:22px 24px 20px; pointer-events:auto;}
 .settings-card h2{margin:0 0 4px; font-size:16px; letter-spacing:.1em; color:var(--cy);}
 .settings-card .sub{font-size:11.5px; color:var(--dim); margin-bottom:14px; line-height:1.6;}
 .field{margin-bottom:11px;}
 .field label{display:block; font-size:11px; letter-spacing:.08em; color:#9fc8dc; margin-bottom:5px; font-weight:600;}
-.field input[type=text], .field select{width:100%; padding:9px 11px; border-radius:9px; border:1px solid rgba(79,230,255,.25); background:rgba(2,14,26,.78); color:#eafcff; font-size:12.5px; font-family:var(--mono); outline:none;}
+.field input[type=text], .field select{width:100%; padding:9px 11px; border-radius:9px; border:1px solid rgba(var(--cy-rgb),.25); background:rgba(var(--deep-rgb),.78); color:#eafcff; font-size:12.5px; font-family:var(--mono); outline:none;}
 .field select{font-family:var(--sans);}
-.field input:focus, .field select:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(79,230,255,.14);}
+.field input:focus, .field select:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(var(--cy-rgb),.14);}
 .field .help{font-size:10.5px; color:var(--dim); margin-top:4px; line-height:1.55;}
-.field .help code{font-family:var(--mono); color:#bfeaff; background:rgba(79,230,255,.08); padding:1px 4px; border-radius:4px;}
+.field .help code{font-family:var(--mono); color:#bfeaff; background:rgba(var(--cy-rgb),.08); padding:1px 4px; border-radius:4px;}
 #aiTestResult{font-size:11.5px; margin:6px 0 2px; min-height:18px; line-height:1.55; color:var(--dim);}
 #aiTestResult.ok{color:var(--green);}
 #aiTestResult.err{color:var(--am);}
 .settings-actions{display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:12px; flex-wrap:wrap;}
 .btn.small{padding:9px 14px; font-size:12.5px;}
 .range-row{display:flex; align-items:center; gap:10px;}
-.range-row input[type=range]{flex:1; accent-color:#4fe6ff;}
+.range-row input[type=range]{flex:1; accent-color:var(--cy);}
 .range-row span{font-family:var(--mono); font-size:11px; color:var(--cy); min-width:44px; text-align:right;}
 
 /* ---------- Responsive ---------- */
@@ -364,13 +401,13 @@ body.drag-over #dropOverlay{opacity:1;}
     display:flex; align-items:center; justify-content:space-between; gap:6px;
     left:0; right:0; top:0; z-index:30; max-width:900px; margin:0 auto;
     padding:calc(6px + env(safe-area-inset-top)) 8px 6px;
-    background:linear-gradient(180deg, rgba(4,20,36,.94), rgba(3,14,26,.80));
+    background:linear-gradient(180deg, rgba(var(--ctl-rgb),.94), rgba(var(--deep-rgb),.80));
     border-bottom:1px solid var(--line);
     -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
     pointer-events:auto;
   }
   .mb-left{display:flex; align-items:center; gap:5px; min-width:0;}
-  .mb-logo{width:20px; height:20px; flex:none; filter:drop-shadow(0 0 6px rgba(79,230,255,.55));}
+  .mb-logo{width:20px; height:20px; flex:none; filter:drop-shadow(0 0 6px rgba(var(--cy-rgb),.55));}
   .mb-title{display:flex; flex-direction:column; line-height:1.08; min-width:0;}
   .mb-title b{font-size:9px; letter-spacing:.04em; color:#eafcff; white-space:nowrap;}
   .mb-title span{font-family:var(--mono); font-size:10px; color:var(--cy); white-space:nowrap;}
@@ -378,13 +415,13 @@ body.drag-over #dropOverlay{opacity:1;}
   .mb-dots .dot{width:6px; height:6px; margin-right:0; vertical-align:0; box-shadow:0 0 0 2px rgba(127,168,189,.12);}
   .mb-right{display:flex; align-items:center; gap:4px; flex:none;}
   .mb-btn{display:inline-flex; align-items:center; justify-content:center; gap:3px; padding:5px 6px; min-height:32px;
-    border-radius:9px; border:1px solid var(--line); background:rgba(8,30,50,.62); color:var(--text);
+    border-radius:9px; border:1px solid var(--line); background:rgba(var(--ctl-rgb),.62); color:var(--text);
     font-size:10px; font-weight:700; letter-spacing:.01em; cursor:pointer; white-space:nowrap;
     transition:transform .12s, background .15s, border-color .15s;}
   .mb-btn svg{width:13px; height:13px; flex:none;}
   .mb-btn.icon{padding:5px 7px;}
   .mb-btn:active{transform:scale(.95);}
-  .mb-btn[aria-pressed="true"]{background:linear-gradient(180deg, rgba(35,168,255,.42), rgba(10,64,104,.64)); border-color:var(--cy); color:#fff; box-shadow:0 0 10px rgba(79,230,255,.25);}
+  .mb-btn[aria-pressed="true"]{background:linear-gradient(180deg, rgba(var(--cy2-rgb),.42), rgba(var(--ctl2-rgb),.64)); border-color:var(--cy); color:#fff; box-shadow:0 0 10px rgba(var(--cy-rgb),.25);}
 
   #hud::before{background:radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(1,5,12,.48) 100%);}
 
@@ -471,29 +508,29 @@ body.drag-over #dropOverlay{opacity:1;}
    ============================================================ */
 #memoPanel{left:18px; top:118px; width:336px; padding:11px 13px 10px; max-height:246px; display:flex; flex-direction:column;}
 #memoPanel .panel-head{margin-bottom:6px;}
-#memoList{list-style:none; margin:0; padding:0 2px 0 0; overflow-y:auto; flex:1 1 auto; min-height:26px; max-height:120px; display:flex; flex-direction:column; gap:4px; scrollbar-width:thin; scrollbar-color:rgba(79,230,255,.35) transparent;}
+#memoList{list-style:none; margin:0; padding:0 2px 0 0; overflow-y:auto; flex:1 1 auto; min-height:26px; max-height:120px; display:flex; flex-direction:column; gap:4px; scrollbar-width:thin; scrollbar-color:rgba(var(--cy-rgb),.35) transparent;}
 #memoList::-webkit-scrollbar{width:5px;}
-#memoList::-webkit-scrollbar-thumb{background:rgba(79,230,255,.3); border-radius:3px;}
-.memo-item{display:flex; align-items:flex-start; gap:6px; font-size:11.5px; line-height:1.4; color:#d9f4ff; padding:3px 5px; border-radius:7px; background:rgba(6,30,52,.45); border:1px solid rgba(79,230,255,.12);}
-.memo-item .memo-check{flex:none; width:14px; height:14px; margin-top:1px; accent-color:#4fe6ff; cursor:pointer;}
+#memoList::-webkit-scrollbar-thumb{background:rgba(var(--cy-rgb),.3); border-radius:3px;}
+.memo-item{display:flex; align-items:flex-start; gap:6px; font-size:11.5px; line-height:1.4; color:#d9f4ff; padding:3px 5px; border-radius:7px; background:rgba(var(--ctl-rgb),.45); border:1px solid rgba(var(--cy-rgb),.12);}
+.memo-item .memo-check{flex:none; width:14px; height:14px; margin-top:1px; accent-color:var(--cy); cursor:pointer;}
 .memo-item .memo-txt{flex:1; word-break:break-word; cursor:pointer;}
 .memo-item.done .memo-txt{color:var(--dim); text-decoration:line-through;}
 .memo-item .memo-del{flex:none; background:none; border:none; color:var(--dim); cursor:pointer; font-size:11px; padding:0 2px; line-height:1.25;}
 .memo-item .memo-del:hover{color:var(--red);}
 .memo-empty{font-size:10.5px; color:var(--dim); padding:4px 2px; line-height:1.45;}
 #memoForm{display:flex; gap:5px; margin-top:6px;}
-#memoInput{flex:1; min-width:0; padding:7px 9px; border-radius:8px; border:1px solid rgba(79,230,255,.24); background:rgba(2,14,26,.7); color:#eafcff; font-size:12px; font-family:inherit; outline:none;}
+#memoInput{flex:1; min-width:0; padding:7px 9px; border-radius:8px; border:1px solid rgba(var(--cy-rgb),.24); background:rgba(var(--deep-rgb),.7); color:#eafcff; font-size:12px; font-family:inherit; outline:none;}
 #memoInput::placeholder{color:#5d859b;}
-#memoInput:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(79,230,255,.15), 0 0 10px rgba(79,230,255,.15);}
-#btnMemoAdd{flex:none; width:32px; display:grid; place-items:center; border-radius:8px; border:1px solid var(--line-strong); background:linear-gradient(180deg, rgba(35,168,255,.45), rgba(10,64,104,.6)); color:#fff; cursor:pointer; font-size:15px; font-weight:700;}
-#btnMemoAdd:hover{box-shadow:0 0 10px rgba(79,230,255,.35);}
+#memoInput:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(var(--cy-rgb),.15), 0 0 10px rgba(var(--cy-rgb),.15);}
+#btnMemoAdd{flex:none; width:32px; display:grid; place-items:center; border-radius:8px; border:1px solid var(--line-strong); background:linear-gradient(180deg, rgba(var(--cy2-rgb),.45), rgba(var(--ctl2-rgb),.6)); color:#fff; cursor:pointer; font-size:15px; font-weight:700;}
+#btnMemoAdd:hover{box-shadow:0 0 10px rgba(var(--cy-rgb),.35);}
 
 #wavePanel{left:50%; transform:translateX(-50%); bottom:calc(var(--dock-h, 92px) + 28px); width:344px; padding:6px 10px 7px; pointer-events:none;}
 #wavePanel .panel-head{margin-bottom:3px; font-size:9px; letter-spacing:.18em;}
 #waveState{font-family:var(--mono); font-size:9px; letter-spacing:.08em; color:var(--dim);}
 #waveState.on{color:var(--green);}
 #waveState.speak{color:var(--am);}
-#waveCanvas{display:block; width:100%; height:42px; border-radius:7px; background:rgba(2,14,26,.42); border:1px solid rgba(79,230,255,.12);}
+#waveCanvas{display:block; width:100%; height:42px; border-radius:7px; background:rgba(var(--deep-rgb),.42); border:1px solid rgba(var(--cy-rgb),.12);}
 
 @media (max-height: 860px){
   #memoPanel{max-height:172px;}
@@ -521,6 +558,51 @@ body.drag-over #dropOverlay{opacity:1;}
   .mb-dots{display:none;}
   .mb-btn span{display:none;}
   .mb-btn{padding:6px 7px;}
+}
+/* ============================================================
+   v3 2차 업그레이드 — 파트 콜아웃(리더선) · 4색 테마 버튼 ·
+   CAD 치수 프레임 라벨 · 호버 팁
+   ============================================================ */
+#calloutSvg{position:absolute; inset:0; width:100%; height:100%; z-index:4; pointer-events:none; overflow:visible;}
+#calloutSvg .co-leader{fill:none; stroke:var(--cy); stroke-width:1.6; stroke-linejoin:round; filter:drop-shadow(0 0 4px var(--cy));}
+#calloutSvg .co-leader-dim{fill:none; stroke:var(--cy); stroke-width:1; stroke-dasharray:3 4; opacity:.5;}
+#calloutSvg .co-ring{fill:none; stroke:var(--cy); stroke-width:1.5;}
+#calloutSvg .co-dot{fill:var(--cy); filter:drop-shadow(0 0 6px var(--cy));}
+#partCallout{position:absolute; z-index:19; width:256px; padding:10px 12px 11px; pointer-events:auto; left:0; top:0; will-change:transform; transition:opacity .15s ease;}
+#partCallout.hidden-vis{opacity:0; pointer-events:none;}
+#partCallout .pc-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;}
+#partCallout .pc-kicker{display:inline-flex; align-items:center; gap:4px; font-size:9px; letter-spacing:.2em; color:var(--cy); font-weight:700; text-transform:uppercase; white-space:nowrap;}
+#partCallout .pc-kicker .dot{margin-right:0; width:6px; height:6px;}
+#partCallout .pc-idx{font-family:var(--mono); font-size:9.5px; color:var(--dim); letter-spacing:.05em; white-space:nowrap; flex:1; text-align:right;}
+#partCallout .pc-close{flex:none; width:22px; height:22px; padding:0; display:grid; place-items:center; font-size:10px; line-height:1; border-radius:7px; border:1px solid var(--line); background:rgba(var(--ctl-rgb),.6); color:var(--text); cursor:pointer;}
+#partCallout .pc-close:hover{border-color:var(--cy); color:#fff;}
+#partCallout .pc-name{font-size:14px; font-weight:800; color:#f2fdff; letter-spacing:.01em; line-height:1.3; margin-bottom:2px;}
+#partCallout .pc-mat{font-size:10.5px; color:var(--cy); letter-spacing:.03em; margin-bottom:5px; font-weight:600;}
+#partCallout .pc-desc{font-size:11px; line-height:1.5; color:#c6e8f7; margin-bottom:7px; word-break:keep-all;}
+#partCallout .pc-tags{display:flex; flex-wrap:wrap; gap:4px;}
+#partCallout .pc-tag{font-size:9.5px; letter-spacing:.04em; padding:2px 7px; border-radius:999px; border:1px solid rgba(var(--cy-rgb),.3); background:rgba(var(--cy2-rgb),.12); color:#d9f6ff; white-space:nowrap;}
+#partCallout .pc-tag.am{border-color:rgba(255,180,84,.4); background:rgba(255,180,84,.10); color:var(--am);}
+#hoverTip{position:absolute; z-index:18; left:0; top:0; pointer-events:none; padding:4px 9px; border-radius:7px; font-size:11px; font-weight:600; color:#eafcff; white-space:nowrap; background:rgba(var(--ctl-rgb),.92); border:1px solid var(--line-strong); box-shadow:0 4px 14px rgba(0,0,0,.4), 0 0 10px rgba(var(--cy-rgb),.18);}
+#hoverTip b{color:var(--cy); font-weight:700;}
+#dimOverlay{position:absolute; inset:0; z-index:5; pointer-events:none; overflow:hidden;}
+.dim-label{position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 9px 3px; border-radius:8px; background:rgba(var(--deep-rgb),.82); border:1px solid var(--line-strong); box-shadow:0 0 12px rgba(var(--cy-rgb),.16); white-space:nowrap; will-change:transform;}
+.dim-label b{font-family:var(--mono); font-size:12px; font-weight:700; color:#f0fdff; letter-spacing:.02em; line-height:1.2; text-shadow:0 0 8px rgba(var(--cy-rgb),.55);}
+.dim-label b i{font-style:normal; font-size:9px; color:var(--cy); margin-left:1px;}
+.dim-label small{font-size:8.5px; letter-spacing:.12em; color:var(--cy); line-height:1.1;}
+#btnTheme .theme-sw{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--cy); box-shadow:0 0 7px var(--cy); margin-left:1px;}
+@media (max-width:900px){
+  #actionGroup{grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px;}
+  #actionGroup .btn{padding:5px 1px; min-height:41px;}
+  #actionGroup .btn svg{width:16px; height:16px;}
+  #actionGroup .btn .lbl{font-size:8px; letter-spacing:-.03em;}
+  #partCallout{width:220px; padding:8px 10px 9px;}
+  #partCallout .pc-name{font-size:13px;}
+  #partCallout .pc-desc{font-size:10.5px; margin-bottom:5px;}
+  .dim-label{padding:3px 7px 2px;}
+  .dim-label b{font-size:11px;}
+}
+@media (max-width:350px){
+  #actionGroup .btn .lbl{font-size:7px;}
 }
 </style>
 <!-- Three.js import map (ES modules via CDN) -->
@@ -635,6 +717,8 @@ body.drag-over #dropOverlay{opacity:1;}
       <span class="pill on" id="pillSpin">자동 회전</span>
       <span class="pill" id="pillExplode">분해</span>
       <span class="pill" id="pillXray">X-Ray</span>
+      <span class="pill" id="pillDims">치수</span>
+      <span class="pill" id="pillTheme">테마 CYAN</span>
     </div>
   </div>
 
@@ -647,6 +731,7 @@ body.drag-over #dropOverlay{opacity:1;}
     <div class="lg-row"><span class="lg-key am">브이 ✌</span><span>와이어프레임 켜기/끄기</span></div>
     <div class="lg-row"><span class="lg-key">양손 핀치 🤏🤏</span><span>벌려 확대 · 비틀어 회전</span></div>
     <div class="lg-row"><span class="lg-key am">양손 ✋✋</span><span>벌리면 분해 · 모으면 조립</span></div>
+    <div class="lg-row"><span class="lg-key">클릭 🖱</span><span>부품 선택 → 콜아웃 · 빈 곳은 해제</span></div>
     <div class="lg-row"><span class="lg-key am">호출어</span><span>“자비스” 부르면 대화·음성 응답</span></div>
   </div>
   </div><!-- /infoCol -->
@@ -673,6 +758,8 @@ body.drag-over #dropOverlay{opacity:1;}
       <button class="chip" data-say="스캔해줘">스캔해줘</button>
       <button class="chip" data-say="분해해줘">분해해줘</button>
       <button class="chip" data-say="엑스레이">엑스레이</button>
+      <button class="chip" data-say="치수 보여줘">치수 보여줘</button>
+      <button class="chip" data-say="골드 모드">골드 테마</button>
       <button class="chip" data-say="합쳐줘">합쳐줘</button>
       <button class="chip" data-say="오늘 뭐 하면 좋을까?">오늘 뭐 할까?</button>
       <button class="chip" data-say="너는 뭘 할 수 있어?">기능 알려줘</button>
@@ -709,6 +796,26 @@ body.drag-over #dropOverlay{opacity:1;}
   <div id="wavePanel" class="panel">
     <div class="panel-head"><span><span class="dot" id="waveDot"></span>AUDIO SYNC</span><span class="ph-right"><span id="waveState">STANDBY</span></span></div>
     <canvas id="waveCanvas" width="640" height="84"></canvas>
+  </div>
+
+  <!-- v3: Part callout leader line + dimension labels + hover tip + callout card -->
+  <svg id="calloutSvg" aria-hidden="true"></svg>
+  <div id="dimOverlay" style="display:none" aria-hidden="true">
+    <div class="dim-label" id="dimLabelX"><b>0.00<i>u</i></b><small>X · 폭</small></div>
+    <div class="dim-label" id="dimLabelY"><b>0.00<i>u</i></b><small>Y · 높이</small></div>
+    <div class="dim-label" id="dimLabelZ"><b>0.00<i>u</i></b><small>Z · 깊이</small></div>
+  </div>
+  <div id="hoverTip" hidden></div>
+  <div id="partCallout" class="panel" hidden aria-live="polite">
+    <div class="pc-head">
+      <span class="pc-kicker"><i class="dot on"></i>PART CALLOUT</span>
+      <span class="pc-idx" id="pcIdx">#00 / 00</span>
+      <button class="pc-close" id="pcClose" type="button" aria-label="부품 선택 해제" title="선택 해제 (Esc)">✕</button>
+    </div>
+    <div class="pc-name" id="pcName">—</div>
+    <div class="pc-mat" id="pcMat">—</div>
+    <div class="pc-desc" id="pcDesc">—</div>
+    <div class="pc-tags" id="pcTags"></div>
   </div>
 
   <!-- Control dock -->
@@ -768,6 +875,14 @@ body.drag-over #dropOverlay{opacity:1;}
       <button class="btn" id="btnXray" title="X-Ray 투시 모드 — 말: 엑스레이 (X)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.2c2.9 1.6 6.1 1.6 9 0M7.5 14.8c2.9-1.6 6.1-1.6 9 0M12 3v18"/></svg>
         <span class="lbl">X-Ray</span>
+      </button>
+      <button class="btn" id="btnTheme" title="홀로그램 테마 전환: 시안 → 골드 → 크림슨 → 에메랄드 — 말: 골드 모드 (T)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" opacity=".85"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>
+        <span class="lbl">테마</span>
+      </button>
+      <button class="btn" id="btnDims" title="3D 치수 프레임 (CAD 바운딩 치수) — 말: 치수 보여줘 (D)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5h17M3.5 17v7"/><path d="M3.5 19.5 20.5 12"/><path d="M6 5.2h12v6.4H6z"/><path d="M9 5.2v2.2M15 5.2v2.2M9 9.4v2.2M15 9.4v2.2"/></svg>
+        <span class="lbl">치수</span>
       </button>
       <button class="btn" id="btnUpload3d" title="내 .glb / .gltf / .obj 3D 모델 불러오기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
@@ -829,6 +944,21 @@ body.drag-over #dropOverlay{opacity:1;}
       <label for="cfgRate">목소리 속도 (TTS)</label>
       <div class="range-row"><input type="range" id="cfgRate" min="0.7" max="1.4" step="0.05" value="1.05"><span id="cfgRateVal">1.05×</span></div>
     </div>
+    <div class="field">
+      <label for="cfgExplodeMin">양손 오픈 분해 임계값 (최소 손 간격)</label>
+      <div class="range-row"><input type="range" id="cfgExplodeMin" min="0.06" max="0.24" step="0.01" value="0.12"><span id="cfgExplodeMinVal">0.12</span></div>
+      <div class="help">두 손바닥이 이 간격(화면 기준)보다 벌어지면 분해가 시작됩니다. 낮추면 조금만 벌려도 바로 분해돼요.</div>
+    </div>
+    <div class="field">
+      <label for="cfgPinchSens">양손 핀치 줌 민감도</label>
+      <div class="range-row"><input type="range" id="cfgPinchSens" min="0.5" max="2" step="0.05" value="1"><span id="cfgPinchSensVal">1.00×</span></div>
+      <div class="help">양손 핀치 거리 변화에 대한 확대·축소 반응 배율입니다. 높이면 조금만 움직여도 크게 확대·축소됩니다.</div>
+    </div>
+    <div class="field">
+      <label>실시간 마이크 파형 (Web Audio FFT)</label>
+      <button class="btn small" id="btnMicAudio" type="button" aria-pressed="false">🎙 마이크 입력 켜기</button>
+      <div class="help" id="micAudioHelp">켜면 실제 마이크 소리를 AnalyserNode(FFT)로 분석해 AUDIO SYNC 파형과 작업대·그리드 반응을 실시간 구동합니다. 음성 인식과 동시에 쓰면 마이크가 겹칠 수 있어 서로 꺼 두고 쓰는 걸 권합니다.</div>
+    </div>
     <div id="aiTestResult">연결 테스트로 로컬 AI 서버 상태를 확인할 수 있어요.</div>
     <div class="settings-actions">
       <button class="btn small" id="btnAiTest" type="button">연결 테스트</button>
@@ -857,6 +987,7 @@ body.drag-over #dropOverlay{opacity:1;}
       <div class="boot-feat"><span class="ic">⬡</span><span><b>내장 3D 모델 4종 + 분해 뷰 · X-Ray · 제품 결합 데모</b> — 아크 리액터 · 지구 · 3분 뚜껑컵 · 크리스탈</span></div>
       <div class="boot-feat"><span class="ic">◫</span><span><b>분해 뷰 · X-Ray 투시 · 양손 제스처</b> — 모델을 공중 분해해 내부 구조를 보고, 양손으로 확대·회전·분해 스크럽</span></div>
       <div class="boot-feat"><span class="ic">〰</span><span><b>오디오 파형 HUD · 퀵 메모 · 성격 모드</b> — 발화·청취 상태에 반응하는 파형과 저장되는 메모·4가지 자비스 성격</span></div>
+      <div class="boot-feat"><span class="ic">◎</span><span><b>v3 — 부품 콜아웃 · 4색 테마 · CAD 치수 프레임 · 마이크 FFT</b> — 부품을 눌러 리더선 콜아웃을 보고, 테마를 바꾸고, 치수를 재고, 실제 마이크 소리로 파형 반응</span></div>
       <div class="boot-feat"><span class="ic">▣</span><span><b>내 모델·사진 불러오기</b> — .glb/.gltf/.obj 또는 이미지 → 홀로그램 카드</span></div>
       <div class="boot-feat"><span class="ic">✦</span><span><b>“자비스” 호출어 + AI 대화</b> — 부르면 깨어나 질문에 답하고 <b>목소리로 읽어 줌</b></span></div>
       <div class="boot-feat"><span class="ic">⌬</span><span><b>무료 로컬 AI 두뇌</b> — Ollama / OpenJarvis 연결, 꺼져 있어도 내장 비서·명령 동작</span></div>
@@ -1048,7 +1179,9 @@ const state = {
   aiOnline: null, aiBusy: false, aiResolvedModel: null,
   merged: false, modelLoadToken: 0,
   // v2 upgrade: exploded view / x-ray / audio-driven HUD / personality mode
-  exploded: 0, explodeTarget: 0, xray: false, audioLevel: 0, mode: 'default', cameraBaseZ: 6.2
+  exploded: 0, explodeTarget: 0, xray: false, audioLevel: 0, mode: 'default', cameraBaseZ: 6.2,
+  // v3 upgrade: theme / dimension frame / part callout / mic FFT
+  theme: 'cyan', dims: false, selectedPart: null, micAudio: false
 };
 
 /* ---------------- WebGL renderer ---------------- */
@@ -1081,7 +1214,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 220);
 camera.position.set(0, 0.15, 6.2);
 
-scene.add(new THREE.AmbientLight(0x5f8fbf, 1.15));
+const ambientLight = new THREE.AmbientLight(0x5f8fbf, 1.15);
+scene.add(ambientLight);
 const keyLight = new THREE.DirectionalLight(0xd6f1ff, 2.3); keyLight.position.set(3, 4, 6); scene.add(keyLight);
 const rimLight = new THREE.DirectionalLight(0x4aa8ff, 1.8); rimLight.position.set(-5, -2, -4); scene.add(rimLight);
 const cyanLight = new THREE.PointLight(0x35d6ff, 26, 16, 2); cyanLight.position.set(-3, 1.6, 2.6); scene.add(cyanLight);
@@ -1337,6 +1471,11 @@ function applyAppearance(){
     }
     if (o.userData && o.userData.holoOnly && !o.userData.manualVisible) { o.visible = (mode !== 'solid' || state.xray); }
   });
+  // v3: 테마 재질 틴트 + 선택된 파츠 하이라이트 재적용
+  if (typeof applyModelTint === 'function') applyModelTint();
+  if (state.selectedPart && state.selectedPart.obj && state.selectedPart.obj.userData && (state.selectedPart.obj.userData.matSolid || state.selectedPart.obj.userData.matHolo)) {
+    refreshSelectedHighlight();
+  }
   if (typeof reflectUI === 'function') reflectUI();
 }
 
@@ -1354,8 +1493,8 @@ function xrayMaterialFor(o){
       x.depthWrite = false;
       x.side = THREE.DoubleSide;
       x.wireframe = false;
-      if (x.emissive && x.emissive.setHex) { x.emissive.setHex(0x66e8ff); x.emissiveIntensity = Math.max(x.emissiveIntensity || 0, 1.9); }
-      if (x.color && x.color.setHex && !x.map) x.color.setHex(0x8feaff);
+      if (x.emissive && x.emissive.setHex) { const th = (typeof currentTheme === 'function') ? currentTheme() : null; x.emissive.setHex(th ? th.t.holoEmissive : 0x66e8ff); x.emissiveIntensity = Math.max(x.emissiveIntensity || 0, 1.9); }
+      if (x.color && x.color.setHex && !x.map) x.color.setHex((typeof currentTheme === 'function' && currentTheme().t.bright) || 0x8feaff);
       return x;
     });
     o.userData.matXray = Array.isArray(src) ? made : made[0];
@@ -1383,6 +1522,11 @@ function disposeObject(root){
 }
 
 /* ---------------- v2: Exploded View (파츠 분해) & X-Ray 투시 ---------------- */
+/* v3: 파트 콜아웃용 부품 메타데이터 태그 */
+function tagPart(obj, name, material, desc){
+  if (obj && obj.userData) obj.userData.part = { name: name, material: material || '—', desc: desc || '' };
+  return obj;
+}
 function exVec(obj, x, y, z){ if (obj && obj.userData) obj.userData.explodeVec = [x || 0, y || 0, z || 0]; return obj; }
 function exRadial(obj, amount){
   if (!obj || !obj.userData) return obj;
@@ -1447,6 +1591,7 @@ function setupExplode(model){
     }
     const part = { obj: o, base: o.position.clone(), vec: vec };
     if (o.userData && o.userData.explodeScale) { part.baseScale = o.scale.clone(); part.scaleMul = o.userData.explodeScale; }
+    if (o.userData) o.userData.partIdx = model.explodeParts.length + 1;
     model.explodeParts.push(part);
   });
   model.applyExplode = function(t){
@@ -1606,13 +1751,13 @@ function buildReactor(){
   const glowP = pairMat({ color: 0xd9fbff, emissive: 0x4fe6ff, emissiveIntensity: 2.2, metalness: 0.2, roughness: 0.2, holoColor: 0x1a7ea6, holoEmissive: 0x9af4ff, holoIntensity: 3.2, holoOpacity: 0.88 });
   const amberP = pairMat({ color: 0xffb454, emissive: 0xff8a1f, emissiveIntensity: 1.0, metalness: 0.4, roughness: 0.3, holoColor: 0x6b3a08, holoEmissive: 0xffb454, holoIntensity: 1.6, holoOpacity: 0.72 });
 
-  const outer = exVec(addStyled(g, new THREE.TorusGeometry(1.16, 0.085, 22, 96), metalP), 0, 1.25, 0.5);
+  const outer = tagPart(exVec(addStyled(g, new THREE.TorusGeometry(1.16, 0.085, 22, 96), metalP), 0, 1.25, 0.5), '외곽 토러스 프레임', '티타늄 합금 · PBR 금속', '아크 리액터의 외곽을 고정하는 주 프레임 링(반지름 1.16).');
   addEdges(outer, 0x9df3ff, 0.32, 30);
-  const midRing = exVec(addStyled(g, new THREE.TorusGeometry(0.82, 0.05, 16, 80), darkP), 0, 0, -1.0);
-  const amberRing = exVec(addStyled(g, new THREE.TorusGeometry(1.34, 0.016, 10, 96), amberP), 0, -1.25, 0.4);
+  const midRing = tagPart(exVec(addStyled(g, new THREE.TorusGeometry(0.82, 0.05, 16, 80), darkP), 0, 0, -1.0), '내부 회전 링', '다크 스틸 · PBR 금속', '코어 주위를 천천히 도는 보조 링.');
+  const amberRing = tagPart(exVec(addStyled(g, new THREE.TorusGeometry(1.34, 0.016, 10, 96), amberP), 0, -1.25, 0.4), '앰버 가이드 링', '발광 앰버 폴리머', '에너지 출력 안정을 표시하는 앰버 발광 링.');
 
-  const core = exVec(addStyled(g, new THREE.SphereGeometry(0.42, 40, 28), glowP), 0, 0, 0);
-  const coreInner = exVec(addStyled(g, new THREE.IcosahedronGeometry(0.26, 1), glowP), 0, 0, 1.2);
+  const core = tagPart(exVec(addStyled(g, new THREE.SphereGeometry(0.42, 40, 28), glowP), 0, 0, 0), '플라즈마 코어', '발광 플라즈마', '리액터의 중심 에너지 구체 — 맥동하며 빛을 냅니다.');
+  const coreInner = tagPart(exVec(addStyled(g, new THREE.IcosahedronGeometry(0.26, 1), glowP), 0, 0, 1.2), '코어 이너 셸', '이리듐 결정(발광)', '코어 안에서 회전하는 이리듐 결정핵.');
   coreInner.rotation.z = 0.4;
 
   const coils = new THREE.Group(); g.add(coils);
@@ -1622,14 +1767,15 @@ function buildReactor(){
     const a = i / 10 * Math.PI * 2;
     const coil = exRadial(addStyled(coils, coilGeo, darkP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0], [0, 0, a - Math.PI / 2]), 0.78);
     addEdges(coil, 0x7fe9ff, 0.3, 40);
-    exRadial(addStyled(coils, capGeo, glowP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0.12]), 0.78);
+    tagPart(coil, '유도 코일 #' + (i + 1), '다크 스틸 · 구리 코일', '코어 주위 10개로 배치된 유도 코일 중 하나.');
+    exRadial(tagPart(addStyled(coils, capGeo, glowP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0.12]), '코일 발광 캡 #' + (i + 1), '발광 글라스', '코일 끝에서 빛나는 발광 캡.'), 0.78);
   }
 
   const ticks = new THREE.Group(); g.add(ticks);
   const tickGeo = new THREE.BoxGeometry(0.035, 0.11, 0.03);
   for (let i = 0; i < 36; i++) {
     const a = i / 36 * Math.PI * 2;
-    exRadial(addStyled(ticks, tickGeo, i % 3 === 0 ? amberP : glowP, [Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0], [0, 0, a - Math.PI / 2]), 0.6);
+    exRadial(tagPart(addStyled(ticks, tickGeo, i % 3 === 0 ? amberP : glowP, [Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0], [0, 0, a - Math.PI / 2]), (i % 3 === 0 ? '앰버 눈금 #' : '발광 눈금 #') + (i + 1), i % 3 === 0 ? '발광 앰버 세라믹' : '발광 글라스', '외곽을 둘러싼 36개 방사형 눈금 세그먼트 중 하나.'), 0.6);
   }
 
   const halo1 = exVec(addCircleLine(g, 1.74, 0x6fe8ff, 0.55, 120), 0, 0, -0.7);
@@ -1727,7 +1873,7 @@ function buildEarth(){
   const tex = makeEarthTexture();
   const earthSolid = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0.08, emissive: 0x0a2740, emissiveMap: tex, emissiveIntensity: 0.38 });
   const earthHolo = new THREE.MeshStandardMaterial({ map: tex, color: 0xbfefff, roughness: 0.4, metalness: 0.1, emissive: 0x2ad4ff, emissiveMap: tex, emissiveIntensity: 0.95, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
-  const earth = exVec(new THREE.Mesh(new THREE.SphereGeometry(1.26, 64, 48), earthSolid), 0, 0, 0);
+  const earth = tagPart(exVec(new THREE.Mesh(new THREE.SphereGeometry(1.26, 64, 48), earthSolid), 0, 0, 0), '지구 본체', '절차적 지형 텍스처 · PBR', '실시간 노이즈로 생성한 대륙·해양·극지방 텍스처.');
   earth.userData.matSolid = earthSolid; earth.userData.matHolo = earthHolo;
   g.add(earth);
 
@@ -1744,17 +1890,17 @@ function buildEarth(){
     fragmentShader: 'uniform vec3 uColor; uniform float uPower; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uPower); gl_FragColor = vec4(uColor * f, f); }',
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide
   });
-  const atmo = exVec(new THREE.Mesh(new THREE.SphereGeometry(1.46, 48, 32), atmoMat), 0, 0, 0);
-  atmo.userData.noStyle = true;
+  const atmo = tagPart(exVec(new THREE.Mesh(new THREE.SphereGeometry(1.46, 48, 32), atmoMat), 0, 0, 0), '대기권 글로우', '프레넬 셰이더', '대기 산란을 흉내 낸 프레넬 발광 셸.');
+  atmo.userData.noStyle = true; atmo.userData.noDims = true;
   g.add(atmo);
 
   // v2: 내부 핵(지각·맨틀) — 분해 뷰·X-Ray에서만 보인다
   const coreMat = new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const earthCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), coreMat);
+  const earthCore = tagPart(new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), coreMat), '맨틀 코어', '발광 이리듐 · 앰버', '분해 뷰·X-Ray에서만 드러나는 내부 맨틀 핵.');
   earthCore.userData.noStyle = true; earthCore.userData.manualVisible = true; earthCore.userData.noExplode = true; earthCore.visible = false;
   g.add(earthCore);
   const innerMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const innerCore = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), innerMat);
+  const innerCore = tagPart(new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), innerMat), '내핵', '발광 화이트 코어', '맨틀 안쪽의 고밀도 내핵.');
   innerCore.userData.noStyle = true; innerCore.userData.manualVisible = true; innerCore.userData.noExplode = true; innerCore.visible = false;
   g.add(innerCore);
 
@@ -1764,15 +1910,16 @@ function buildEarth(){
     { r: 2.52, tx: 0.95, tz: 0.95, sp: 0.28, sat: 0.1, col: 0xb98bff, phase: 4.0 }
   ];
   const orbits = [];
-  orbitDefs.forEach(function(o){
+  orbitDefs.forEach(function(o, oi){
     const wrap = new THREE.Group();
     wrap.rotation.x = o.tx; wrap.rotation.z = o.tz;
     g.add(wrap);
     const ringLine = exVec(addCircleLine(wrap, o.r, o.col, 0.55, 128, true), 0, 0, 0.85);
     ringLine.userData.holoOnly = false; // orbit ring is part of the model in every mode
+    tagPart(ringLine, '궤도 링 ' + (oi + 1), '발광 궤도 라인', '위성이 공전하는 반지름 ' + o.r + ' 궤도.');
     const pivot = new THREE.Group(); wrap.add(pivot);
     const satP = pairMat({ color: o.col, metalness: 0.3, roughness: 0.25, emissive: o.col, emissiveIntensity: 1.5, holoColor: 0x08283e, holoEmissive: o.col, holoIntensity: 2.4, holoOpacity: 0.85 });
-    const sat = addStyled(pivot, new THREE.SphereGeometry(o.sat, 16, 12), satP);
+    const sat = tagPart(addStyled(pivot, new THREE.SphereGeometry(o.sat, 16, 12), satP), '위성 ' + (oi + 1), '발광 합금 구체', '궤도를 따라 공전하는 인공위성.');
     sat.position.x = o.r;
     exVec(sat, 0.95, 0, 0);
     orbits.push({ wrap: wrap, pivot: pivot, speed: o.sp, phase: o.phase, ring: ringLine });
@@ -1845,10 +1992,10 @@ function buildCupHourglass(){
 
   /* ---- Part A: cup noodle ---- */
   const cup = new THREE.Group(); g.add(cup);
-  const body = exVec(addStyled(cup, new THREE.CylinderGeometry(0.78, 0.58, 1.35, 56, 1, false), creamP), 0, -0.5, 0);
+  const body = tagPart(exVec(addStyled(cup, new THREE.CylinderGeometry(0.78, 0.58, 1.35, 56, 1, false), creamP), 0, -0.5, 0), '컵라면 용기', '크림 세라믹 · PBR', '뚜껑컵 프로토타입의 주 용기(높이 1.35).');
   addEdges(body, 0x8ff3ff, 0.18, 45);
-  exVec(addStyled(cup, new THREE.TorusGeometry(0.78, 0.042, 12, 64), creamP, [0, 0.675, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0.1);
-  exVec(addStyled(cup, new THREE.TorusGeometry(0.585, 0.03, 10, 56), metalP, [0, -0.675, 0], [Math.PI / 2, 0, 0]), 0, -0.85, 0);
+  tagPart(exVec(addStyled(cup, new THREE.TorusGeometry(0.78, 0.042, 12, 64), creamP, [0, 0.675, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0.1), '컵 상단 테두리', '크림 세라믹 롤링', '용기 입구를 감싸는 두름한 테두리.');
+  tagPart(exVec(addStyled(cup, new THREE.TorusGeometry(0.585, 0.03, 10, 56), metalP, [0, -0.675, 0], [Math.PI / 2, 0, 0]), 0, -0.85, 0), '컵 바닥 테두리', '메탈 링', '용기 밑을 받치는 금속 링.');
 
   const bandTex = makeCupBandTexture();
   const bandSolid = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.55, metalness: 0.05 });
@@ -1857,14 +2004,15 @@ function buildCupHourglass(){
   band.position.y = 0.04;
   band.userData.matSolid = bandSolid; band.userData.matHolo = bandHolo;
   exVec(band, 0, -0.08, 0.52);
+  tagPart(band, '라벨 밴드', '인쇄 필름 텍스처', '‘3분 뚜껑컵’ 로고가 인쇄된 제품 밴드.');
   cup.add(band);
 
-  const lid = exVec(addStyled(cup, new THREE.CylinderGeometry(0.835, 0.835, 0.055, 56), creamP, [0, 0.725, 0]), 0, 0.55, 0.15);
+  const lid = tagPart(exVec(addStyled(cup, new THREE.CylinderGeometry(0.835, 0.835, 0.055, 56), creamP, [0, 0.725, 0]), 0, 0.55, 0.15), '컵 뚜껑', '크림 세라믹', '용기 상단을 덮는 뚜껑(지름 0.835).');
   addEdges(lid, 0x8ff3ff, 0.2, 40);
-  exVec(addStyled(cup, new THREE.TorusGeometry(0.835, 0.022, 8, 72), redP, [0, 0.725, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0.15);
-  exVec(addStyled(cup, new THREE.BoxGeometry(0.26, 0.03, 0.14), redP, [0.58, 0.762, 0.1], [0, 0.3, 0]), 0.42, 0.55, 0.2);
-  const dockRing = exVec(addStyled(cup, new THREE.TorusGeometry(0.5, 0.022, 8, 56), amberP, [0, 0.757, 0], [Math.PI / 2, 0, 0]), 0, 0.92, 0.28);
-  const dockRing2 = exVec(addStyled(cup, new THREE.TorusGeometry(0.4, 0.012, 8, 48), metalP, [0, 0.76, 0], [Math.PI / 2, 0, 0]), 0, 0.92, 0.28);
+  tagPart(exVec(addStyled(cup, new THREE.TorusGeometry(0.835, 0.022, 8, 72), redP, [0, 0.725, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0.15), '뚜껑 테두리 링', '레드 폴리머', '뚜껑 둘레를 강조하는 레드 링.');
+  tagPart(exVec(addStyled(cup, new THREE.BoxGeometry(0.26, 0.03, 0.14), redP, [0.58, 0.762, 0.1], [0, 0.3, 0]), 0.42, 0.55, 0.2), '개봉 탭', '레드 폴리머', '뚜껑을 떼어내는 손잡이 탭.');
+  const dockRing = tagPart(exVec(addStyled(cup, new THREE.TorusGeometry(0.5, 0.022, 8, 56), amberP, [0, 0.757, 0], [Math.PI / 2, 0, 0]), 0, 0.92, 0.28), '도킹 락 링 (외)', '앰버 메탈', '모래시계 모듈과 결합되는 외부 락 링.');
+  const dockRing2 = tagPart(exVec(addStyled(cup, new THREE.TorusGeometry(0.4, 0.012, 8, 48), metalP, [0, 0.76, 0], [Math.PI / 2, 0, 0]), 0, 0.92, 0.28), '도킹 락 링 (내)', '메탈 링', '도킹 중심을 잡아 주는 내부 링.');
 
   const lblCup = makeLabelSprite('A. 컵라면', 'CUP NOODLE · PART 01');
   lblCup.position.set(0, -0.98, 0.25); lblCup.scale.set(1.75, 0.4375, 1);
@@ -1872,22 +2020,22 @@ function buildCupHourglass(){
 
   /* ---- Part B: 3-minute hourglass module ---- */
   const timer = new THREE.Group(); g.add(timer);
-  exVec(addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, 0.46, 0]), 0, 0.55, 0);
-  exVec(addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, -0.46, 0]), 0, -0.55, 0);
-  exVec(addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, 0.46, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0);
-  exVec(addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, -0.46, 0], [Math.PI / 2, 0, 0]), 0, -0.55, 0);
+  tagPart(exVec(addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, 0.46, 0]), 0, 0.55, 0), '모래시계 상판', '메탈 플레이트', '모래시계 모듈의 상단 지지판.');
+  tagPart(exVec(addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, -0.46, 0]), 0, -0.55, 0), '모래시계 하판', '메탈 플레이트', '모래시계 모듈의 하단 지지판.');
+  tagPart(exVec(addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, 0.46, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0), '상판 앰버 링', '발광 앰버 메탈', '상판 둘레의 앰버 장식 링.');
+  tagPart(exVec(addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, -0.46, 0], [Math.PI / 2, 0, 0]), 0, -0.55, 0), '하판 앰버 링', '발광 앰버 메탈', '하판 둘레의 앰버 장식 링.');
   for (let i = 0; i < 3; i++) {
     const a = i / 3 * Math.PI * 2 + Math.PI / 6;
-    exRadial(addStyled(timer, new THREE.CylinderGeometry(0.032, 0.032, 0.86, 10), metalP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), 0.42);
+    exRadial(tagPart(addStyled(timer, new THREE.CylinderGeometry(0.032, 0.032, 0.86, 10), metalP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), '지지 기둥 #' + (i + 1), '메탈 로드', '상·하판을 잇는 3개의 지지 기둥 중 하나.'), 0.42);
   }
-  const topCone = exVec(addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, 0.2, 0], [0, 0, Math.PI]), 0, 0.3, 0);
-  const botCone = exVec(addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, -0.2, 0]), 0, -0.3, 0);
+  const topCone = tagPart(exVec(addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, 0.2, 0], [0, 0, Math.PI]), 0, 0.3, 0), '모래시계 유리 (상)', '투명 유리 · 더블사이드', '상단 모래가 담기는 유리 원뿔.');
+  const botCone = tagPart(exVec(addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, -0.2, 0]), 0, -0.3, 0), '모래시계 유리 (하)', '투명 유리 · 더블사이드', '하단 모래가 쌓이는 유리 원뿔.');
   addEdges(topCone, 0xaef6ff, 0.4, 60);
   addEdges(botCone, 0xaef6ff, 0.4, 60);
 
-  const sandTop = exVec(addStyled(timer, new THREE.ConeGeometry(0.24, 0.2, 24), amberP, [0, 0.245, 0], [0, 0, Math.PI]), 0, 0.2, 0);
-  const sandBot = exVec(addStyled(timer, new THREE.ConeGeometry(0.2, 0.19, 24), amberP, [0, -0.29, 0]), 0, -0.16, 0);
-  const stream = exVec(addStyled(timer, new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), amberP, [0, 0, 0]), 0, 0, 0);
+  const sandTop = tagPart(exVec(addStyled(timer, new THREE.ConeGeometry(0.24, 0.2, 24), amberP, [0, 0.245, 0], [0, 0, Math.PI]), 0, 0.2, 0), '상단 모래', '발광 앰버 모래', '아직 아래로 흐르지 않은 윗쪽 모래.');
+  const sandBot = tagPart(exVec(addStyled(timer, new THREE.ConeGeometry(0.2, 0.19, 24), amberP, [0, -0.29, 0]), 0, -0.16, 0), '하단 모래', '발광 앰버 모래', '아래에 쌓인 모래 더미.');
+  const stream = tagPart(exVec(addStyled(timer, new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), amberP, [0, 0, 0]), 0, 0, 0), '모래 낙하 스트림', '발광 앰버', '중앙을 타고 흐르는 모래 가는 줄기.');
   const sandGlow = makeGlowSprite(0xffb454, 1.25, 0.35); sandGlow.position.y = -0.22; timer.add(sandGlow);
 
   const lblTimer = makeLabelSprite('B. 3분 모래시계', 'HOURGLASS MODULE · PART 02', '#ffb454');
@@ -1972,15 +2120,16 @@ function buildCrystal(){
   const cyanP = pairMat({ color: 0x6fe4ff, metalness: 0.4, roughness: 0.18, emissive: 0x1f9fd6, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x0c4566, holoEmissive: 0x6feaff, holoIntensity: 1.5, holoOpacity: 0.58 });
   const amberP = pairMat({ color: 0xffb454, metalness: 0.4, roughness: 0.25, emissive: 0xd97410, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x6b3a08, holoEmissive: 0xffc266, holoIntensity: 1.5, holoOpacity: 0.62 });
 
-  const main = exVec(addStyled(g, new THREE.IcosahedronGeometry(1.08, 0), crystalP), 0, 0, -0.75);
+  const main = tagPart(exVec(addStyled(g, new THREE.IcosahedronGeometry(1.08, 0), crystalP), 0, 0, -0.75), '주 크리스탈', '반투명 청정 수정 · 플랫 셰이딩', '다면체 크리스탈 본체(이코사헤드론, 반지름 1.08).');
   addEdges(main, 0xaef6ff, 0.85, 1);
-  const core = exVec(addStyled(g, new THREE.OctahedronGeometry(0.52, 0), coreP), 0, 0, 0.5);
+  const core = tagPart(exVec(addStyled(g, new THREE.OctahedronGeometry(0.52, 0), coreP), 0, 0, 0.5), '발광 코어', '플라즈마 옥타헤드론', '크리스탈 중심의 고발광 코어 결정.');
   addEdges(core, 0xffffff, 0.5, 1);
 
   const cageGeo = new THREE.EdgesGeometry(new THREE.DodecahedronGeometry(1.46, 0));
   const cage = new THREE.LineSegments(cageGeo, new THREE.LineBasicMaterial({ color: 0xb98bff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
   cage.userData.noStyle = true; cage.userData.holoOnly = true;
   exVec(cage, 0, 0, -0.2); exScale(cage, 1.45);
+  tagPart(cage, '격자 케이지', '보라색 와이어프레임', '12면체 격자 케이지 — 분해 시 1.45배로 확장.');
   g.add(cage);
 
   const shards = new THREE.Group(); g.add(shards);
@@ -1994,6 +2143,7 @@ function buildCrystal(){
   const shardMeshes = [];
   shardDefs.forEach(function(sd, i){
     const m = exRadial(addStyled(shards, new THREE.OctahedronGeometry(sd.s, 0), sd.m, [Math.cos(sd.a) * sd.r, sd.y, Math.sin(sd.a) * sd.r]), 0.55);
+    tagPart(m, '부유 파편 #' + (i + 1), '크리스탈 파편 · 플랫 셰이딩', '주위를 떠도는 9개의 작은 팔면체 파편 중 하나.');
     m.scale.set(0.8, 1.9 + (i % 3) * 0.35, 0.8);
     m.rotation.set(sd.a, sd.a * 0.7, sd.a * 0.3);
     addEdges(m, 0xdff8ff, 0.45, 1);
@@ -2006,6 +2156,8 @@ function buildCrystal(){
 
   const ringA = exVec(addCircleLine(g, 1.95, 0x6fe8ff, 0.42, 128), 0, 0.85, 0.2); ringA.userData.holoOnly = false; ringA.rotation.x = 1.15; ringA.rotation.z = 0.2;
   const ringB = exVec(addCircleLine(g, 2.2, 0xb98bff, 0.32, 128), 0, -0.85, 0.2); ringB.userData.holoOnly = false; ringB.rotation.x = 1.4; ringB.rotation.z = -0.5;
+  tagPart(ringA, '궤도 홀로그램 링 A', '발광 궤도 라인', '크리스탈을 가로지르는 청록 궤도 링.');
+  tagPart(ringB, '궤도 홀로그램 링 B', '발광 궤도 라인', '크리스탈을 비스듬히 감싸는 보라 궤도 링.');
 
   const glow = makeGlowSprite(0x4fd8ff, 4.4, 0.42); g.add(glow);
 
@@ -2048,6 +2200,7 @@ function selectModel(key, opts){
     toast('모델 생성 중 오류가 발생했습니다', 'err');
     return false;
   }
+  if (state.selectedPart) deselectPart(null, true);
   clearCurrentModel();
   modelRoot.add(built.group);
   built.key = def.key; built.name = def.name; built.sub = def.sub;
@@ -2066,6 +2219,7 @@ function selectModel(key, opts){
   applyAppearance();
   setupExplode(built);
   refreshModelUI();
+  if (state.dims) { rebuildDimFrame(); updateDimLabels(); }
   return true;
 }
 
@@ -2139,6 +2293,568 @@ const scanFx = (function(){
   const sparks = new THREE.Points(sparkGeo, sparkMat); sparks.visible = false; scene.add(sparks);
   return { grp: grp, mat: mat, glowMat: glowMat, laserMat: laserMat, beams: beams, beamList: beamList, beamMat: beamMat, sparks: sparks, sparkGeo: sparkGeo, sparkSeed: sparkSeed, sparkMat: sparkMat };
 })();
+
+/* ============================================================
+   v3 2차 업그레이드 — 부품 콜아웃(리더선) · 4색 테마 ·
+   CAD 치수 프레임 · 실시간 마이크 FFT
+   ============================================================ */
+
+/* ---------------- v3: 4 hologram colour themes ---------------- */
+const THEMES = {
+  cyan: { key: 'cyan', label: 'CYAN', name: '자비스 시안', bgHex: '#070b14', wave: [79, 230, 255], waveScan: [160, 240, 255], waveSpeak: [255, 180, 84],
+    t: { main: 0x4fe6ff, main2: 0x23a8ff, bright: 0x9af4ff, highlight: 0xa6f7ff, light: 0x35d6ff, light2: 0xff9a3c, key: 0xd6f1ff, rim: 0x4aa8ff, ambient: 0x5f8fbf,
+         stars: 0x86e2ff, bench: 0x3fd8ff, floor: 0x3fd8ff, floorAccent: 0xffb454, scan: 0x6fe6ff, scanLight: 0xaef6ff, scanGlow: 0x35d0ff, scanBeam: 0x8ff3ff, scanSpark: 0x9ff4ff,
+         holoEmissive: 0x5fe8ff, line: 0x8df2ff } },
+  gold: { key: 'gold', label: 'GOLD', name: '마크 골드', bgHex: '#0b0602', wave: [255, 194, 77], waveScan: [255, 224, 150], waveSpeak: [255, 106, 60],
+    t: { main: 0xffc24d, main2: 0xff8a1f, bright: 0xffe39a, highlight: 0xffe08a, light: 0xffb43c, light2: 0xff6a2a, key: 0xfff0d6, rim: 0xff9440, ambient: 0xbf8f5f,
+         stars: 0xffe2a8, bench: 0xffb43c, floor: 0xffb43c, floorAccent: 0xff6a2a, scan: 0xffd06a, scanLight: 0xffe9b0, scanGlow: 0xff9a3c, scanBeam: 0xffdc8a, scanSpark: 0xffe8b8,
+         holoEmissive: 0xffc266, line: 0xffd98a } },
+  crimson: { key: 'crimson', label: 'CRIMSON', name: '크림슨 레드', bgHex: '#0d0306', wave: [255, 85, 102], waveScan: [255, 176, 186], waveSpeak: [255, 180, 84],
+    t: { main: 0xff5566, main2: 0xd7203a, bright: 0xffb0b8, highlight: 0xffb3ba, light: 0xff4058, light2: 0xff8a5c, key: 0xffe0e0, rim: 0xff5a6a, ambient: 0xbf6f7f,
+         stars: 0xffb8c2, bench: 0xff4d60, floor: 0xff4d60, floorAccent: 0xff9a4c, scan: 0xff7a88, scanLight: 0xffc0c6, scanGlow: 0xff3a50, scanBeam: 0xff98a2, scanSpark: 0xffc8cc,
+         holoEmissive: 0xff6b7a, line: 0xff9aa4 } },
+  emerald: { key: 'emerald', label: 'EMERALD', name: '매트릭스 에메랄드', bgHex: '#02100a', wave: [61, 255, 168], waveScan: [176, 255, 214], waveSpeak: [212, 255, 106],
+    t: { main: 0x3dffa8, main2: 0x12c97a, bright: 0xa4ffd2, highlight: 0xb8ffd9, light: 0x2fe890, light2: 0xb8e848, key: 0xdfffe8, rim: 0x3fd890, ambient: 0x6fbf9f,
+         stars: 0xb8ffd6, bench: 0x35f0a0, floor: 0x35f0a0, floorAccent: 0xbaff5a, scan: 0x6affb8, scanLight: 0xb8ffd9, scanGlow: 0x1fd080, scanBeam: 0x8affc4, scanSpark: 0xc0ffe0,
+         holoEmissive: 0x66ffb0, line: 0x9affc9 } }
+};
+const THEME_KEYS = ['cyan', 'gold', 'crimson', 'emerald'];
+function currentTheme(){ return THEMES[state.theme] || THEMES.cyan; }
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(ch){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; });
+}
+function clearXrayCache(){
+  modelRoot.traverse(function(o){
+    if (o.userData && o.userData.matXray) {
+      const arr = Array.isArray(o.userData.matXray) ? o.userData.matXray : [o.userData.matXray];
+      arr.forEach(function(m){ if (m) { try { m.dispose(); } catch (e) {} } });
+      delete o.userData.matXray;
+    }
+  });
+}
+/* 모델의 홀로그램 재질·장식 라인을 테마 색으로 부드럽게 틴트 (원래 색은 userData에 보존) */
+function applyModelTint(){
+  const th = currentTheme(); const themeEmissive = new THREE.Color(th.t.holoEmissive); const themeLine = new THREE.Color(th.t.line);
+  modelRoot.traverse(function(o){
+    if (o.isMesh && o.userData && o.userData.matHolo) {
+      const list = Array.isArray(o.userData.matHolo) ? o.userData.matHolo : [o.userData.matHolo];
+      list.forEach(function(m){
+        if (!m || !m.emissive || !m.emissive.copy) return;
+        if (m.userData._origEmissive == null) { m.userData._origEmissive = m.emissive.getHex(); m.userData._origEmissiveInt = m.emissiveIntensity; }
+        const c = new THREE.Color(m.userData._origEmissive); c.lerp(themeEmissive, 0.58); m.emissive.copy(c);
+        if (m.userData._origEmissiveInt != null) m.emissiveIntensity = m.userData._origEmissiveInt;
+      });
+    }
+    if ((o.isLine || o.isLineSegments) && o.userData && o.userData.noStyle && o.userData.holoOnly && o.material && o.material.color && o.material.color.copy) {
+      if (o.material.userData._origColor == null) o.material.userData._origColor = o.material.color.getHex();
+      const c = new THREE.Color(o.material.userData._origColor); c.lerp(themeLine, 0.7); o.material.color.copy(c);
+    }
+  });
+}
+function applyTheme(key, src, silent){
+  if (!THEMES[key]) key = 'cyan';
+  state.theme = key;
+  if (typeof config !== 'undefined' && config) { config.theme = key; saveConfig(); }
+  document.body.dataset.theme = key;
+  const th = currentTheme(); const t = th.t;
+  ambientLight.color.setHex(t.ambient); keyLight.color.setHex(t.key); rimLight.color.setHex(t.rim);
+  cyanLight.color.setHex(t.light); amberLight.color.setHex(t.light2);
+  stars.material.color.setHex(t.stars);
+  if (bench.userData && bench.userData.matLine) bench.userData.matLine.color.setHex(t.bench);
+  holoFloor.material.uniforms.uColor.value.setHex(t.floor);
+  holoFloor.material.uniforms.uAccent.value.setHex(t.floorAccent);
+  scanFx.mat.color.setHex(t.scan); scanFx.laserMat.color.setHex(t.scanLight); scanFx.glowMat.color.setHex(t.scanGlow);
+  scanFx.beamMat.color.setHex(t.scanBeam); scanFx.sparkMat.color.setHex(t.scanSpark);
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', th.bgHex);
+  if (state.xray) clearXrayCache();
+  applyModelTint();
+  if (state.selectedPart) refreshSelectedHighlight();
+  if (hoverState.helper) hoverState.helper.material.color.setHex(t.highlight);
+  if (dimFrame.line && dimFrame.line.material) dimFrame.line.material.color.setHex(t.highlight);
+  if (state.xray) applyAppearance();
+  else if (typeof reflectUI === 'function') reflectUI();
+  if (!silent) {
+    addLog('홀로그램 테마 → ' + th.label + ' (' + th.name + ')', src || 'UI');
+    toast('테마: ' + th.name, 'ok');
+  }
+  return th;
+}
+function cycleTheme(src){
+  const i = THEME_KEYS.indexOf(state.theme);
+  const next = THEME_KEYS[(i + 1) % THEME_KEYS.length];
+  applyTheme(next, src || 'UI');
+  return next;
+}
+
+/* ---------------- v3: Part picking, hover & leader-line callout ---------------- */
+const pickRay = new THREE.Raycaster();
+const pickNdc = new THREE.Vector2();
+const calloutEls = {};
+const hoverState = { obj: null, box: null, helper: null, lastT: 0 };
+const _coV = new THREE.Vector3();
+let _coLastTagKey = '';
+const GEO_KO = { SphereGeometry: '구체 파츠', BoxGeometry: '박스 세그먼트', TorusGeometry: '토러스 링', CylinderGeometry: '실린더 파츠', ConeGeometry: '원뿔 파츠',
+  IcosahedronGeometry: '다면체 파츠', OctahedronGeometry: '팔면체 파츠', DodecahedronGeometry: '십이면체 파츠', PlaneGeometry: '평면 파츠',
+  RingGeometry: '링 파츠', CircleGeometry: '원판 파츠', CapsuleGeometry: '캡슐 파츠', LatheGeometry: '회전체 파츠', ExtrudeGeometry: '돌출 파츠' };
+
+function isVisibleChain(o){
+  let p = o;
+  while (p) { if (p.visible === false) return false; p = p.parent; }
+  return true;
+}
+function pickableMeshes(){
+  const out = [];
+  if (!currentModel || !currentModel.group) return out;
+  currentModel.group.traverse(function(o){
+    if (!o.isMesh) return;
+    if (o.userData && o.userData.noPick) return;
+    if (!isVisibleChain(o)) return;
+    out.push(o);
+  });
+  return out;
+}
+function resolvePartObject(o){
+  let p = o;
+  while (p && p !== currentModel.group) {
+    if (p.userData && p.userData.part) return p;
+    p = p.parent;
+  }
+  return o;
+}
+function partInfoFor(obj){
+  if (obj && obj.userData && obj.userData.part) return obj.userData.part;
+  const geoType = (obj && obj.geometry && obj.geometry.type) ? obj.geometry.type : '';
+  const idx = (obj && obj.userData && obj.userData.partIdx) || 0;
+  const nm = (obj && obj.name) ? obj.name : ((GEO_KO[geoType] || '파츠') + (idx ? ' #' + idx : ''));
+  let mat = '표준 재질';
+  if (obj && obj.userData) {
+    if (obj.userData.matHolo && obj.userData.matSolid) mat = 'PBR + 홀로그램 재질';
+    else if (obj.userData.matSolid) mat = 'PBR 재질';
+    else if (obj.material && obj.material.isShaderMaterial) mat = '커스텀 셰이더';
+    else if (obj.material && obj.material.isMeshBasicMaterial) mat = '베이직 재질';
+  }
+  return { name: nm, material: mat, desc: '이 모델의 부품입니다 — 분해 뷰에서 위치와 형태를 확인할 수 있어요.' };
+}
+function raycastPartAt(clientX, clientY){
+  if (!currentModel || !currentModel.group) return null;
+  const r = glCanvas.getBoundingClientRect();
+  pickNdc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  camera.updateMatrixWorld();
+  modelRoot.updateMatrixWorld(true);
+  pickRay.setFromCamera(pickNdc, camera);
+  const list = pickableMeshes();
+  if (!list.length) return null;
+  const hits = pickRay.intersectObjects(list, false);
+  for (let i = 0; i < hits.length; i++) {
+    if (!isVisibleChain(hits[i].object)) continue;
+    const partObj = resolvePartObject(hits[i].object);
+    return { obj: partObj, hit: hits[i], mesh: hits[i].object };
+  }
+  return null;
+}
+function makeHighlightMaterial(srcMat){
+  if (!srcMat || Array.isArray(srcMat)) return srcMat;
+  let hi;
+  try { hi = srcMat.clone(); } catch (e) { return srcMat; }
+  const th = currentTheme();
+  if (hi.emissive && hi.emissive.setHex) {
+    hi.emissive.setHex(th.t.highlight);
+    hi.emissiveIntensity = Math.max(hi.emissiveIntensity || 1.2, 2.1);
+    if (hi.color && hi.color.setHex && !hi.map) hi.color.lerp(new THREE.Color(th.t.bright), 0.35);
+  } else if (hi.color && hi.color.setHex) {
+    hi.color.setHex(th.t.highlight);
+  }
+  if (hi.wireframe) hi.wireframe = false;
+  if (hi.transparent && hi.opacity != null) hi.opacity = Math.min(1, Math.max(0.45, hi.opacity) + 0.2);
+  return hi;
+}
+function refreshSelectedHighlight(){
+  const sp = state.selectedPart; if (!sp || !sp.obj) return;
+  const o = sp.obj;
+  if (o.userData && o.userData._hiBaseMat && o.material === o.userData._hiMat) o.material = o.userData._hiBaseMat;
+  const srcMat = o.material;
+  if (!srcMat) return;
+  const hi = makeHighlightMaterial(srcMat);
+  if (hi && hi !== srcMat) {
+    if (!o.userData) o.userData = {};
+    o.userData._hiBaseMat = srcMat; o.userData._hiMat = hi;
+    o.material = hi;
+  }
+  if (sp.helper) sp.helper.material.color.setHex(currentTheme().t.highlight);
+}
+function updateCalloutTags(force){
+  const sp = state.selectedPart; if (!sp || !calloutEls.tags) return;
+  const pct = Math.round(clamp(state.exploded, 0, 1) * 100);
+  const mode = state.xray ? 'X-Ray' : (activeMode() === 'wire' ? '와이어프레임' : (activeMode() === 'holo' ? '홀로그램' : '솔리드'));
+  const key = pct + '|' + mode + '|' + state.theme;
+  if (!force && key === _coLastTagKey) return;
+  _coLastTagKey = key;
+  calloutEls.tags.innerHTML = '';
+  const items = [['분해 ' + pct + '%', pct > 0 ? 'am' : ''], [mode, ''], [currentTheme().label + ' 테마', '']];
+  for (let i = 0; i < items.length; i++) {
+    const s = document.createElement('span');
+    s.className = 'pc-tag' + (items[i][1] ? ' ' + items[i][1] : '');
+    s.textContent = items[i][0];
+    calloutEls.tags.appendChild(s);
+  }
+}
+function hideCalloutVisual(){
+  if (calloutEls.svg) calloutEls.svg.style.display = 'none';
+  if (calloutEls.card) calloutEls.card.classList.add('hidden-vis');
+}
+function showCalloutVisual(){
+  if (calloutEls.svg) calloutEls.svg.style.display = '';
+  if (calloutEls.card) calloutEls.card.classList.remove('hidden-vis');
+}
+function updatePartCallout(){
+  const sp = state.selectedPart;
+  if (!sp || !sp.obj || !calloutEls.card) return;
+  if (!sp.obj.parent) { deselectPart(null, true); return; }
+  sp.box.setFromObject(sp.obj);
+  if (sp.box.isEmpty()) { hideCalloutVisual(); return; }
+  sp.box.getCenter(_coV);
+  _coV.project(camera);
+  const W = window.innerWidth, H = window.innerHeight;
+  const ax = (_coV.x * 0.5 + 0.5) * W, ay = (-_coV.y * 0.5 + 0.5) * H;
+  const visible = (_coV.z > -1 && _coV.z < 1 && ax > -30 && ax < W + 30 && ay > -30 && ay < H + 30);
+  if (!visible) { hideCalloutVisual(); return; }
+  showCalloutVisual();
+  const mobile = isMobileViewport();
+  const cw = calloutEls.card.offsetWidth || (mobile ? 220 : 256);
+  const ch = calloutEls.card.offsetHeight || 132;
+  const rootCS = getComputedStyle(document.documentElement);
+  const mtop = parseFloat(rootCS.getPropertyValue('--m-top-h')) || 46;
+  const mdock = parseFloat(rootCS.getPropertyValue('--m-dock-h')) || 124;
+  const dockH = parseFloat(rootCS.getPropertyValue('--dock-h')) || 92;
+  const topSafe = mobile ? mtop + 10 : 14;
+  const bottomSafe = mobile ? mdock + 14 : dockH + 14;
+  const preferRight = ax < W * 0.56;
+  let cx = preferRight ? ax + 44 : ax - 44 - cw;
+  cx = clamp(cx, 8, Math.max(8, W - cw - 8));
+  const cy0 = clamp(ay - ch * 0.5, topSafe, Math.max(topSafe, H - bottomSafe - ch));
+  let cy = cy0;
+  // 기준점(anchor)이 카드 영역 안에 들어가면(특히 좁은 모바일) 카드를 위/아래로 비켜 리더선과 부품이 가리지 않게 한다
+  if (ax > cx - 10 && ax < cx + cw + 10 && ay > cy - 10 && ay < cy + ch + 10) {
+    const below = ay + 42, above = ay - ch - 42;
+    if (below <= H - bottomSafe - ch) cy = below;
+    else if (above >= topSafe) cy = above;
+    else cy = (ay > H * 0.5) ? topSafe : Math.max(topSafe, H - bottomSafe - ch);
+  }
+  calloutEls.card.style.transform = 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px)';
+  const cardOnRight = (cx + cw * 0.5) >= ax;
+  const ex = cardOnRight ? cx : cx + cw;
+  const ey = clamp(ay, cy + 16, cy + ch - 16);
+  const kx = cardOnRight ? ex - 16 : ex + 16;
+  if (calloutEls.leader) calloutEls.leader.setAttribute('points', ax.toFixed(1) + ',' + ay.toFixed(1) + ' ' + kx.toFixed(1) + ',' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ',' + ey.toFixed(1));
+  if (calloutEls.ring) { calloutEls.ring.setAttribute('cx', ax.toFixed(1)); calloutEls.ring.setAttribute('cy', ay.toFixed(1)); calloutEls.ring.setAttribute('r', (7.5 + Math.sin(elapsed * 5) * 1.7).toFixed(2)); calloutEls.ring.setAttribute('opacity', (0.55 + 0.35 * Math.sin(elapsed * 5)).toFixed(2)); }
+  if (calloutEls.dot) { calloutEls.dot.setAttribute('cx', ax.toFixed(1)); calloutEls.dot.setAttribute('cy', ay.toFixed(1)); }
+  updateCalloutTags(false);
+}
+function selectPart(obj, src){
+  if (!obj) { deselectPart(src); return null; }
+  if (state.selectedPart && state.selectedPart.obj === obj) { updatePartCallout(); return state.selectedPart; }
+  if (state.selectedPart) deselectPart(null, true);
+  const info = partInfoFor(obj);
+  const total = (currentModel && currentModel.explodeParts) ? currentModel.explodeParts.length : 0;
+  const idx = (obj.userData && obj.userData.partIdx) ? obj.userData.partIdx : 0;
+  const box = new THREE.Box3(); box.setFromObject(obj);
+  const helper = new THREE.Box3Helper(box, currentTheme().t.highlight);
+  helper.material.transparent = true; helper.material.opacity = 0.92; helper.material.depthTest = false; helper.material.depthWrite = false;
+  helper.renderOrder = 9; helper.userData.noStyle = true;
+  scene.add(helper);
+  state.selectedPart = { obj: obj, info: info, box: box, helper: helper, idx: idx, total: total };
+  refreshSelectedHighlight();
+  if (calloutEls.card) { calloutEls.card.hidden = false; calloutEls.card.classList.remove('hidden-vis'); }
+  if (calloutEls.name) calloutEls.name.textContent = info.name;
+  if (calloutEls.mat) calloutEls.mat.textContent = info.material;
+  if (calloutEls.desc) calloutEls.desc.textContent = info.desc || '';
+  if (calloutEls.idx) calloutEls.idx.textContent = (idx ? '#' + String(idx).padStart(2, '0') : '—') + ' / ' + (total || '—');
+  updateCalloutTags(true);
+  updatePartCallout();
+  clearHover();
+  addLog('부품 선택 — ' + info.name, src || 'UI');
+  return state.selectedPart;
+}
+function deselectPart(src, silent){
+  const sp = state.selectedPart;
+  if (!sp) {
+    if (calloutEls.card) { calloutEls.card.hidden = true; calloutEls.card.classList.remove('hidden-vis'); }
+    if (calloutEls.svg) calloutEls.svg.style.display = 'none';
+    return;
+  }
+  state.selectedPart = null;
+  const o = sp.obj;
+  if (sp.helper) {
+    scene.remove(sp.helper);
+    try { sp.helper.geometry.dispose(); if (sp.helper.material) sp.helper.material.dispose(); } catch (e) {}
+  }
+  if (o && o.userData) {
+    if (o.userData._hiBaseMat && o.material === o.userData._hiMat) o.material = o.userData._hiBaseMat;
+    const styled = !!(o.userData.matSolid || o.userData.matHolo);
+    delete o.userData._hiBaseMat; delete o.userData._hiMat;
+    if (styled) applyAppearance();
+  }
+  if (calloutEls.card) { calloutEls.card.hidden = true; calloutEls.card.classList.remove('hidden-vis'); }
+  if (calloutEls.svg) calloutEls.svg.style.display = 'none';
+  if (!silent && src) addLog('부품 선택 해제', src);
+}
+function selectPartAt(clientX, clientY, src){
+  const hit = raycastPartAt(clientX, clientY);
+  if (!hit) { if (state.selectedPart) deselectPart(src, false); return null; }
+  const sp = selectPart(hit.obj, src);
+  return hit.obj;
+}
+function clearHover(){
+  hoverState.obj = null;
+  if (hoverState.helper) hoverState.helper.visible = false;
+  glCanvas.style.cursor = '';
+  if (calloutEls.tip) calloutEls.tip.hidden = true;
+}
+function updateHoverAt(clientX, clientY){
+  const hit = raycastPartAt(clientX, clientY);
+  if (!hit) { clearHover(); return; }
+  if (hoverState.obj !== hit.obj) hoverState.obj = hit.obj;
+  hoverState.box.setFromObject(hit.obj);
+  hoverState.helper.material.color.setHex(currentTheme().t.highlight);
+  hoverState.helper.visible = true;
+  glCanvas.style.cursor = 'pointer';
+  if (calloutEls.tip) {
+    const info = partInfoFor(hit.obj);
+    calloutEls.tip.innerHTML = '<b>' + escapeHtml(info.name) + '</b> · 클릭해 콜아웃';
+    calloutEls.tip.hidden = false;
+    const w = window.innerWidth, h = window.innerHeight;
+    const tw = calloutEls.tip.offsetWidth || 170, thh = calloutEls.tip.offsetHeight || 24;
+    const tx = Math.min(w - tw - 8, Math.max(8, clientX + 14));
+    const ty = Math.min(h - thh - 8, Math.max(8, clientY + 16));
+    calloutEls.tip.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
+  }
+}
+function initV3Dom(){
+  calloutEls.svg = $('calloutSvg');
+  calloutEls.card = $('partCallout');
+  calloutEls.idx = $('pcIdx'); calloutEls.name = $('pcName'); calloutEls.mat = $('pcMat'); calloutEls.desc = $('pcDesc'); calloutEls.tags = $('pcTags');
+  calloutEls.tip = $('hoverTip');
+  if (calloutEls.svg) calloutEls.svg.innerHTML = '<polyline id="coLeader" class="co-leader" points=""/><circle id="coRing" class="co-ring" r="8"/><circle id="coDot" class="co-dot" r="3.2"/>';
+  calloutEls.leader = $('coLeader'); calloutEls.ring = $('coRing'); calloutEls.dot = $('coDot');
+  if (calloutEls.card) { calloutEls.card.hidden = true; }
+  if (calloutEls.svg) calloutEls.svg.style.display = 'none';
+  const pc = $('pcClose'); if (pc) pc.addEventListener('click', function(){ deselectPart('UI'); });
+  hoverState.box = new THREE.Box3();
+  hoverState.helper = new THREE.Box3Helper(hoverState.box, currentTheme().t.highlight);
+  hoverState.helper.material.transparent = true; hoverState.helper.material.opacity = 0.5;
+  hoverState.helper.material.depthTest = false; hoverState.helper.material.depthWrite = false;
+  hoverState.helper.renderOrder = 8; hoverState.helper.visible = false; hoverState.helper.userData.noStyle = true;
+  scene.add(hoverState.helper);
+  glCanvas.addEventListener('pointermove', function(e){
+    if (e.pointerType !== 'mouse') return;
+    if (pointers.size > 0) { clearHover(); return; }
+    const now = performance.now();
+    if (now - hoverState.lastT < 55) return;
+    hoverState.lastT = now;
+    updateHoverAt(e.clientX, e.clientY);
+  });
+  glCanvas.addEventListener('pointerleave', function(){ clearHover(); });
+  glCanvas.addEventListener('pointerdown', function(){ clearHover(); });
+}
+
+/* ---------------- v3: CAD dimension frame ---------------- */
+const dimFrame = { group: new THREE.Group(), line: null, box: null, anchors: null, size: null };
+dimFrame.group.visible = false;
+dimFrame.group.userData.noStyle = true;
+modelRoot.add(dimFrame.group);
+const _dimV = new THREE.Vector3();
+function computeModelBoxLocal(){
+  if (!currentModel || !currentModel.group) return null;
+  const wasEx = state.exploded;
+  if (typeof currentModel.applyExplode === 'function') { try { currentModel.applyExplode(0); } catch (e) {} }
+  modelRoot.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(modelRoot.matrixWorld).invert();
+  const box = new THREE.Box3(); const tb = new THREE.Box3(); const m4 = new THREE.Matrix4();
+  currentModel.group.traverse(function(o){
+    if (!o.isMesh || o.isSprite) return;
+    if (o.userData && (o.userData.noDims || o.userData.holoOnly)) return;
+    if (!isVisibleChain(o)) return;
+    const g = o.geometry; if (!g) return;
+    if (!g.boundingBox) g.computeBoundingBox();
+    if (!g.boundingBox || g.boundingBox.isEmpty()) return;
+    m4.copy(inv).multiply(o.matrixWorld);
+    tb.copy(g.boundingBox).applyMatrix4(m4);
+    box.union(tb);
+  });
+  if (typeof currentModel.applyExplode === 'function') { try { currentModel.applyExplode(wasEx); } catch (e) {} }
+  if (box.isEmpty()) return null;
+  return box;
+}
+function rebuildDimFrame(){
+  while (dimFrame.group.children.length) {
+    const c = dimFrame.group.children.pop();
+    if (c.geometry) { try { c.geometry.dispose(); } catch (e) {} }
+    if (c.material) { try { c.material.dispose(); } catch (e) {} }
+  }
+  dimFrame.line = null; dimFrame.box = null; dimFrame.anchors = null; dimFrame.size = null;
+  const box = computeModelBoxLocal();
+  if (!box) { dimFrame.group.visible = false; return; }
+  dimFrame.box = box;
+  const min = box.min, max = box.max;
+  const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  const span = Math.max(size.x, size.y, size.z);
+  const g = Math.max(0.16, span * 0.08);
+  const b = Math.max(0.08, Math.min(size.x, size.y, size.z) * 0.09);
+  const tick = Math.max(0.05, span * 0.03);
+  const t2 = tick * 1.7;
+  const pts = [];
+  function seg(x1, y1, z1, x2, y2, z2){ pts.push(x1, y1, z1, x2, y2, z2); }
+  const sgn = [-1, 1];
+  for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+    const sx = sgn[ix], sy = sgn[iy], sz = sgn[iz];
+    const px = sx < 0 ? min.x : max.x, py = sy < 0 ? min.y : max.y, pz = sz < 0 ? min.z : max.z;
+    seg(px, py, pz, px - sx * b, py, pz);
+    seg(px, py, pz, px, py - sy * b, pz);
+    seg(px, py, pz, px, py, pz - sz * b);
+  }
+  // X (width) — front-bottom offset
+  const yX = min.y - g, zX = max.z + g * 0.6;
+  seg(min.x, yX, zX, max.x, yX, zX);
+  seg(min.x, min.y, max.z, min.x, yX, zX);
+  seg(max.x, min.y, max.z, max.x, yX, zX);
+  seg(min.x - t2 * 0.4, yX - tick, zX, min.x + t2 * 0.4, yX + tick, zX);
+  seg(max.x - t2 * 0.4, yX - tick, zX, max.x + t2 * 0.4, yX + tick, zX);
+  // Y (height) — left-front offset
+  const xY = min.x - g, zY = max.z + g * 0.6;
+  seg(xY, min.y, zY, xY, max.y, zY);
+  seg(min.x, min.y, max.z, xY, min.y, zY);
+  seg(min.x, max.y, max.z, xY, max.y, zY);
+  seg(xY - tick, min.y - t2 * 0.4, zY, xY + tick, min.y + t2 * 0.4, zY);
+  seg(xY - tick, max.y - t2 * 0.4, zY, xY + tick, max.y + t2 * 0.4, zY);
+  // Z (depth) — bottom-left offset
+  const xZ = min.x - g, yZ = min.y - g;
+  seg(xZ, yZ, min.z, xZ, yZ, max.z);
+  seg(min.x, min.y, min.z, xZ, yZ, min.z);
+  seg(min.x, min.y, max.z, xZ, yZ, max.z);
+  seg(xZ - tick, yZ, min.z - t2 * 0.4, xZ + tick, yZ, min.z + t2 * 0.4);
+  seg(xZ - tick, yZ, max.z - t2 * 0.4, xZ + tick, yZ, max.z + t2 * 0.4);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const th = currentTheme();
+  const mat = new THREE.LineBasicMaterial({ color: th.t.highlight, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  const line = new THREE.LineSegments(geo, mat);
+  line.renderOrder = 7; line.userData.noStyle = true; line.frustumCulled = false;
+  dimFrame.group.add(line);
+  dimFrame.line = line;
+  dimFrame.anchors = {
+    x: new THREE.Vector3(c.x, yX, zX),
+    y: new THREE.Vector3(xY, c.y, zY),
+    z: new THREE.Vector3(xZ, yZ, c.z)
+  };
+  dimFrame.size = size;
+  dimFrame.group.visible = !!state.dims;
+  const lx = $('dimLabelX'), ly = $('dimLabelY'), lz = $('dimLabelZ');
+  if (lx) lx.innerHTML = '<b>' + size.x.toFixed(2) + '<i>u</i></b><small>X · 폭</small>';
+  if (ly) ly.innerHTML = '<b>' + size.y.toFixed(2) + '<i>u</i></b><small>Y · 높이</small>';
+  if (lz) lz.innerHTML = '<b>' + size.z.toFixed(2) + '<i>u</i></b><small>Z · 깊이</small>';
+}
+function updateDimLabels(){
+  if (!state.dims || !dimFrame.anchors) return;
+  const W = window.innerWidth, H = window.innerHeight;
+  const mobile = isMobileViewport();
+  const cs = getComputedStyle(document.documentElement);
+  const mtop = parseFloat(cs.getPropertyValue('--m-top-h')) || 46;
+  const mdock = parseFloat(cs.getPropertyValue('--m-dock-h')) || 124;
+  const dockH = parseFloat(cs.getPropertyValue('--dock-h')) || 92;
+  const topSafe = (mobile ? mtop : 12) + 30;
+  const bottomSafe = (mobile ? mdock : dockH) + 36;
+  const minX = mobile ? 60 : 372;
+  const maxX = mobile ? W - 60 : Math.max(minX, W - (W > 1180 ? 340 : 310));
+  let bottomLimit = H - bottomSafe;
+  const wp = $('wavePanel');
+  if (wp) {
+    const wcs = getComputedStyle(wp);
+    if (wcs.display !== 'none' && wcs.visibility !== 'hidden' && parseFloat(wcs.opacity) > 0.05) {
+      const wr = wp.getBoundingClientRect();
+      if (wr.height > 0) bottomLimit = Math.min(bottomLimit, wr.top - 22);
+    }
+  }
+  const keys = ['x', 'y', 'z'];
+  for (let i = 0; i < 3; i++) {
+    const k = keys[i];
+    const el = $('dimLabel' + k.toUpperCase());
+    if (!el) continue;
+    _dimV.copy(dimFrame.anchors[k]);
+    modelRoot.localToWorld(_dimV);
+    _dimV.project(camera);
+    if (_dimV.z > 1 || _dimV.z < -1 || _dimV.x < -1.25 || _dimV.x > 1.25 || _dimV.y < -1.25 || _dimV.y > 1.25) { el.style.display = 'none'; continue; }
+    el.style.display = '';
+    let px = clamp((_dimV.x * 0.5 + 0.5) * W, minX, Math.max(minX, maxX));
+    let py = clamp((-_dimV.y * 0.5 + 0.5) * H, topSafe, Math.max(topSafe, bottomLimit));
+    el.style.transform = 'translate(-50%,-50%) translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+  }
+}
+function setDims(on, src){
+  state.dims = !!on;
+  const ov = $('dimOverlay'); if (ov) ov.style.display = state.dims ? 'block' : 'none';
+  if (state.dims) { rebuildDimFrame(); updateDimLabels(); }
+  else if (dimFrame.group) dimFrame.group.visible = false;
+  if (typeof reflectUI === 'function') reflectUI();
+  addLog('치수 프레임 ' + (state.dims ? 'ON — X·Y·Z 바운딩 치수' : 'OFF'), src || 'UI');
+  if (src && src !== 'SYS' && src !== 'AI') toast(state.dims ? '치수 프레임 ON' : '치수 프레임 OFF', state.dims ? 'ok' : '');
+  return state.dims;
+}
+
+/* ---------------- v3: real microphone FFT (Web Audio AnalyserNode) ---------------- */
+const micFx = { ctx: null, stream: null, source: null, analyser: null, freq: null, active: false, level: 0 };
+function updateMicAudioUI(){
+  const btn = $('btnMicAudio'); if (!btn) return;
+  btn.classList.toggle('on', micFx.active);
+  btn.setAttribute('aria-pressed', micFx.active ? 'true' : 'false');
+  btn.textContent = micFx.active ? '🎙 마이크 입력 끄기 (LIVE)' : '🎙 마이크 입력 켜기';
+  const help = $('micAudioHelp');
+  if (help) help.textContent = micFx.active
+    ? 'LIVE — 실제 마이크 소리를 AnalyserNode(FFT)로 분석 중입니다. 끄려면 버튼을 다시 누르세요. (음성 인식과 동시에 쓰면 마이크가 겹칠 수 있음)'
+    : '켜면 실제 마이크 소리를 AnalyserNode(FFT)로 분석해 AUDIO SYNC 파형과 작업대·그리드 반응을 실시간 구동합니다. 음성 인식과 동시에 쓰면 마이크가 겹칠 수 있어 서로 꺼 두고 쓰는 걸 권합니다.';
+}
+async function startMicAudio(){
+  if (micFx.active) return true;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia 미지원');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch (e) {} throw new Error('AudioContext 미지원'); }
+    const ctx = new AC();
+    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
+    const src = ctx.createMediaStreamSource(stream);
+    const an = ctx.createAnalyser();
+    an.fftSize = 512; an.smoothingTimeConstant = 0.78;
+    src.connect(an); // 스피커로는 연결하지 않음 (하울링 방지)
+    micFx.ctx = ctx; micFx.stream = stream; micFx.source = src; micFx.analyser = an;
+    micFx.freq = new Uint8Array(an.frequencyBinCount); micFx.active = true; micFx.level = 0;
+    state.micAudio = true; config.micAudio = true; saveConfig();
+    updateMicAudioUI(); updateWaveStateUI(); reflectUI();
+    addLog('실시간 마이크 FFT 파형 ON', 'SYS');
+    toast('실시간 마이크 파형을 켰습니다', 'ok');
+    return true;
+  } catch (err) {
+    micFx.active = false; state.micAudio = false; config.micAudio = false; saveConfig();
+    updateMicAudioUI(); updateWaveStateUI();
+    addLog('마이크 파형을 켜지 못했습니다: ' + (err && err.name ? err.name : '오류'), 'ERR');
+    toast('마이크 입력 권한/장치를 확인해 주세요', 'warn');
+    return false;
+  }
+}
+function stopMicAudio(silent){
+  try { if (micFx.stream) micFx.stream.getTracks().forEach(function(t){ try { t.stop(); } catch (e) {} }); } catch (e) {}
+  try { if (micFx.source) micFx.source.disconnect(); } catch (e) {}
+  try { if (micFx.ctx) micFx.ctx.close(); } catch (e) {}
+  micFx.ctx = null; micFx.stream = null; micFx.source = null; micFx.analyser = null; micFx.freq = null; micFx.active = false; micFx.level = 0;
+  state.micAudio = false; config.micAudio = false; saveConfig();
+  updateMicAudioUI(); updateWaveStateUI();
+  if (!silent) { addLog('실시간 마이크 FFT 파형 OFF', 'SYS'); toast('마이크 파형을 껐습니다', ''); }
+}
+function toggleMicAudio(){
+  if (micFx.active) { stopMicAudio(false); return Promise.resolve(false); }
+  return startMicAudio();
+}
+
+initV3Dom();
 
 function startScan(src){
   if (state.scanning) return;
@@ -2521,7 +3237,7 @@ const MODES = {
 const MODE_KEYS = ['default', 'friendly', 'coach', 'night'];
 function currentMode(){ return MODES[config.mode] || MODES.default; }
 
-function defaultConfig(){ return { provider: 'ollama', url: AI_PRESETS.ollama.url, model: AI_PRESETS.ollama.model, tts: true, rate: 1.05, mode: 'default' }; }
+function defaultConfig(){ return { provider: 'ollama', url: AI_PRESETS.ollama.url, model: AI_PRESETS.ollama.model, tts: true, rate: 1.05, mode: 'default', theme: 'cyan', explodeMin: 0.12, pinchSens: 1.0, micAudio: false }; }
 let config = defaultConfig();
 try {
   const raw = localStorage.getItem(LS_CFG);
@@ -2530,6 +3246,10 @@ try {
 function saveConfig(){ try { localStorage.setItem(LS_CFG, JSON.stringify(config)); } catch (e) {} }
 state.ttsOn = config.tts !== false;
 state.mode = MODES[config.mode] ? config.mode : 'default';
+state.theme = THEMES[config.theme] ? config.theme : 'cyan';
+config.theme = state.theme;
+config.explodeMin = clamp(Number(config.explodeMin) || 0.12, 0.06, 0.24);
+config.pinchSens = clamp(Number(config.pinchSens) || 1, 0.5, 2);
 
 function setMode(key, src){
   const m = MODES[key];
@@ -2644,8 +3364,8 @@ function buildSystemPrompt(){
     '성격 모드: ' + m.label + '. ' + m.persona,
     '음성 규칙: 음성으로 읽히므로 이모지·마크다운·목록 기호는 쓰지 않는다.',
     '정직: 모르는 것은 모른다고 말하고 지어내지 않는다. 위험하거나 불법적인 일은 안전하게 말린다.',
-    '홀로데스크 기능: 내장 3D 모델 ① 아크 리액터 ② 지구·궤도링 ③ 3분 뚜껑컵(컵라면 + 3분 모래시계 결합 데모) ④ 다면체 크리스탈. 손 제스처: 오픈팜 회전, 핀치 확대/축소, 주먹 회전 잠금, 브이 와이어프레임, 양손 핀치 확대·회전, 양손 벌려 분해. 음성 명령: 스캔, 분해, 다시 모아, 엑스레이, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화. 모드: 기본 모드, 친구 모드, 코치 모드, 밤 모드. 메모: "메모해 [내용]", "메모 보여줘". glb/gltf/obj 모델과 이미지 홀로그램 카드 로드.',
-    '화면 조작: 답변 맨 끝에 [[CMD:명령]] 형식으로 하나만 붙일 수 있다. 사용 가능한 명령: 스캔, 분해, 다시모아, 엑스레이, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 아크리액터, 지구, 컵라면, 크리스탈, 기본모드, 친구모드, 코치모드, 밤모드, 메모해 [내용]. 예: "네, 스캔합니다. [[CMD:스캔]]"',
+    '홀로데스크 기능: 내장 3D 모델 ① 아크 리액터 ② 지구·궤도링 ③ 3분 뚜껑컵(컵라면 + 3분 모래시계 결합 데모) ④ 다면체 크리스탈. 손 제스처: 오픈팜 회전, 핀치 확대/축소, 주먹 회전 잠금, 브이 와이어프레임, 양손 핀치 확대·회전, 양손 벌려 분해. 음성 명령: 스캔, 분해, 다시 모아, 엑스레이, 치수 보여줘, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화. 테마: 시안(기본), 골드(마크), 크림슨(빨간색), 에메랄드(초록·매트릭스) — “골드 모드”, “빨간색”, “초록”, “시안”처럼 말함. 모드: 기본 모드, 친구 모드, 코치 모드, 밤 모드. 메모: "메모해 [내용]", "메모 보여줘", "메모 읽어줘". 부품을 클릭하면 이름·재질 콜아웃. glb/gltf/obj 모델과 이미지 홀로그램 카드 로드.',
+    '화면 조작: 답변 맨 끝에 [[CMD:명령]] 형식으로 하나만 붙일 수 있다. 사용 가능한 명령: 스캔, 분해, 다시모아, 엑스레이, 치수, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 아크리액터, 지구, 컵라면, 크리스탈, 시안테마, 골드테마, 크림슨테마, 에메랄드테마, 기본모드, 친구모드, 코치모드, 밤모드, 메모해 [내용]. 예: "네, 스캔합니다. [[CMD:스캔]]"',
     '아래에 현재 날짜와 시각이 함께 주어진다.'
   ].join('\n');
 }
@@ -2667,7 +3387,7 @@ function builtinReply(text){
   if (/누구|정체|이름이뭐|너뭐야/.test(norm)) return '저는 사용자님의 홀로데스크 비서 자비스입니다. 3D 홀로그램 조작과 음성 명령을 도와드려요.';
   if (/몇시|시간알려|지금시간|현재시간/.test(norm)) { let hh = now.getHours(); const ampm = hh < 12 ? '오전' : '오후'; hh = hh % 12 || 12; return '지금은 ' + ampm + ' ' + hh + '시 ' + now.getMinutes() + '분입니다.'; }
   if (/날짜|무슨요일|며칠이|오늘몇/.test(norm)) { const wd = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]; return '오늘은 ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + wd + '입니다.'; }
-  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용/.test(norm)) return '음성으로 “스캔”, “분해”, “다시 모아”, “엑스레이”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “메모해 ○○”로 메모를 남기고, “친구 모드” 같은 성격 모드도 바꿀 수 있어요. “자비스”라고 부르면 대화도 가능합니다.';
+  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용/.test(norm)) return '음성으로 “스캔”, “분해”, “다시 모아”, “엑스레이”, “치수 보여줘”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “골드 모드”, “빨간색”, “초록”, “시안”으로 테마를 바꾸고, “메모해 ○○”로 메모를 남기고, “친구 모드” 같은 성격 모드도 바꿀 수 있어요. 모델 부품을 클릭하면 콜아웃으로 이름·재질을 보여 줍니다. “자비스”라고 부르면 대화도 가능합니다.';
   if (/무슨모드|어떤모드|성격모드|현재모드/.test(norm)) return '지금은 ' + currentMode().label + '입니다. “친구 모드”, “코치 모드”, “밤 모드”, “기본 모드”라고 말해 바꿀 수 있어요.';
   if (/고마|감사|땡큐/.test(norm)) return currentMode().thanks;
   if (/잘자|꺼줘|종료|대기모드/.test(norm)) return '대기 모드로 돌아갑니다. 다시 부르시면 깨어납니다.';
@@ -3098,6 +3818,14 @@ function memoSummary(){
 function handleMemoCommand(raw, src){
   const s = String(raw || '').trim();
   const n = normalizeSpeech(s);
+  if (/(읽어|읽어줘|말해줘|들려줘|소리로)/.test(n)) {
+    memoOpen();
+    const openNotes = notes.filter(function(x){ return !x.done; });
+    if (!openNotes.length) return { ok: false, ack: '읽어줄 메모가 없습니다.', text: '읽어줄 메모가 없습니다.' };
+    const readText = '메모 ' + openNotes.length + '개입니다. ' + openNotes.slice(0, 5).map(function(x, i){ return (i + 1) + '번, ' + x.text; }).join('. ') + (openNotes.length > 5 ? ' 외 ' + (openNotes.length - 5) + '개.' : '');
+    addLog('메모 읽어주기 — ' + openNotes.length + '개', src || 'UI');
+    return { ok: true, ack: readText, text: readText };
+  }
   if (/지워|삭제|비워|없애|클리어/.test(n)) {
     if (!notes.length) return { ok: false, ack: '지울 메모가 없습니다.', text: '지울 메모가 없습니다.' };
     notes = []; saveNotes(); memoRender();
@@ -3138,6 +3866,7 @@ function updateWaveStateUI(){
   if (!st) return;
   let label = 'STANDBY', cls = '', dcls = '';
   if (state.speaking) { label = 'SPEAKING · TTS'; cls = 'speak'; dcls = 'warn'; }
+  else if (micFx.active) { label = 'LIVE MIC · FFT'; cls = 'on'; dcls = 'on'; }
   else if (state.scanning) { label = 'SCANNING'; cls = 'on'; dcls = 'on'; }
   else if (state.speechOn) { label = 'LISTENING · MIC'; cls = 'on'; dcls = 'on'; }
   else if (state.camOn) { label = 'SENSOR LINK'; cls = ''; dcls = 'on'; }
@@ -3149,10 +3878,23 @@ function waveDraw(dt){
   const W = waveCv.width, H = waveCv.height, cy = H / 2;
   let target = 0.08;
   if (state.speaking) target = 0.85;
+  else if (micFx.active) target = 0.25;
   else if (state.scanning) target = 0.72;
   else if (state.speechOn) target = 0.36;
   else if (state.camOn) target = 0.16;
   waveState.phase += dt * (state.speaking ? 8.5 : state.speechOn ? 3.4 : state.scanning ? 6.0 : 1.15);
+  // v3: 실제 마이크 FFT (AnalyserNode) — 켜져 있으면 파형을 실시간 소리에 맞춰 구동
+  let micBands = null, micLvl = 0;
+  if (micFx.active && micFx.analyser && micFx.freq) {
+    try {
+      micFx.analyser.getByteFrequencyData(micFx.freq);
+      micBands = micFx.freq;
+      let sum = 0; for (let i = 0; i < micBands.length; i++) sum += micBands[i];
+      micLvl = clamp((sum / micBands.length) / 120, 0, 1);
+      micFx.level = micLvl;
+    } catch (e) { micBands = null; }
+  }
+  if (micBands) target = Math.max(target, 0.12 + micLvl);
   waveState.smooth = lerp(waveState.smooth, target, Math.min(1, dt * 5));
   let lvl = waveState.smooth;
   if (state.speaking) {
@@ -3162,18 +3904,26 @@ function waveDraw(dt){
   } else if (state.speechOn) {
     lvl *= 0.78 + 0.22 * Math.sin(waveState.phase * 2.1);
   }
+  if (micBands) lvl = Math.max(lvl, micLvl * 1.25);
   state.audioLevel = clamp(lvl, 0, 1);
   waveLabelAcc += dt;
   if (waveLabelAcc > 0.12) { waveLabelAcc = 0; updateWaveStateUI(); }
   waveCtx.clearRect(0, 0, W, H);
   const speaking = state.speaking;
-  const base = speaking ? [255, 180, 84] : state.scanning ? [160, 240, 255] : [79, 230, 255];
+  const th = currentTheme();
+  const base = speaking ? th.waveSpeak : state.scanning ? th.waveScan : th.wave;
   const lvlNow = state.audioLevel;
   const n = 56, gap = 4.2, bw = (W - 24 - gap * (n - 1)) / n;
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1);
     const win = Math.pow(Math.sin(Math.PI * u), 0.75);
-    const f = Math.abs(Math.sin(i * 0.41 + waveState.phase * (0.9 + (i % 5) * 0.17)) * Math.cos(i * 1.27 - waveState.phase * 1.6));
+    let f;
+    if (micBands) {
+      const bi = Math.min(micBands.length - 1, Math.floor(Math.pow(u, 1.55) * micBands.length * 0.72));
+      f = (micBands[bi] || 0) / 255;
+    } else {
+      f = Math.abs(Math.sin(i * 0.41 + waveState.phase * (0.9 + (i % 5) * 0.17)) * Math.cos(i * 1.27 - waveState.phase * 1.6));
+    }
     const idle = 0.05 + 0.035 * Math.sin(waveState.phase + i * 0.5);
     const amp = Math.max(0.02, (idle + lvlNow * (0.35 + 0.65 * f)) * win);
     const h = amp * cy * 1.75;
@@ -3196,6 +3946,12 @@ const COMMANDS = [
   { id: 'explode', name: '분해', patterns: [/분해|펼쳐줘|펼쳐봐|펼쳐서보여/] },
   { id: 'assemble', name: '다시 모아', patterns: [/다시모아|분해닫|모아줘|원상복구|접어줘/] },
   { id: 'xray', name: '엑스레이', patterns: [/엑스레이|xray|엑스선|투시|속이보이|속보여|내부보여|속을보여/] },
+  { id: 'dims', name: '치수', patterns: [/치수|측정|계측|사이즈|dimension/] },
+  { id: 'themeCyan', name: '시안 테마', patterns: [/시안|파란색|파란테마|블루테마|기본테마|자비스테마/] },
+  { id: 'themeGold', name: '골드 테마', patterns: [/골드|금색|금빛|노란색|옐로|마크테마|아이언맨테마/] },
+  { id: 'themeCrimson', name: '크림슨 테마', patterns: [/크림슨|빨간색|빨간테마|빨강|레드테마|경고테마/] },
+  { id: 'themeEmerald', name: '에메랄드 테마', patterns: [/에메랄드|초록색|초록테마|초록|그린테마|매트릭스테마|매트릭스/] },
+  { id: 'themeNext', name: '테마 전환', patterns: [/테마바꿔|테마전환|테마변경|색깔바꿔|색상바꿔|컬러바꿔|색바꿔/] },
   { id: 'modeDefault', name: '기본 모드', patterns: [/기본모드|비서모드로|원래성격/] },
   { id: 'modeFriendly', name: '친구 모드', patterns: [/친구모드|친하게|반말로|친구처럼/] },
   { id: 'modeCoach', name: '코치 모드', patterns: [/코치모드|스파르타|코치처럼|훈련교관/] },
@@ -3235,7 +3991,7 @@ function matchCommand(text){
 }
 
 function showHelpToast(){
-  toast('음성 명령: 스캔 · 분해 · 다시 모아 · 엑스레이 · 합쳐 · 분리 · 돌려 · 멈춰 · 확대 · 축소 · 와이어프레임 · 홀로그램 · 초기화 · 카메라 켜/꺼/전환 · 메모해 ○○ · 친구/코치/밤 모드 · “자비스” 호출', 'ok');
+  toast('음성 명령: 스캔 · 분해 · 다시 모아 · 엑스레이 · 치수 · 합쳐 · 분리 · 돌려 · 멈춰 · 확대 · 축소 · 와이어프레임 · 홀로그램 · 초기화 · 골드/빨간/초록/시안 테마 · 카메라 켜/꺼/전환 · 메모해 ○○ · 친구/코치/밤 모드 · “자비스” 호출', 'ok');
 }
 function setSpin(on, src){
   if (on) { state.locked = false; state.autoSpin = true; }
@@ -3283,6 +4039,18 @@ function runCommand(id, src, opts){
       const on = toggleXray(badge);
       return { ok: true, ack: on ? '엑스레이 투시 모드를 켭니다.' : '엑스레이 투시 모드를 끕니다.', text: on ? 'X-Ray 투시 모드 ON — 모델이 반투명해져 내부 파츠가 보입니다.' : 'X-Ray 투시 모드 OFF' };
     }
+    case 'dims': {
+      const rawN = normalizeSpeech(opts.raw || '');
+      const wantOff = /꺼|숨겨|닫|오프|해제/.test(rawN);
+      const on = rawN ? !wantOff : !state.dims;
+      setDims(on, badge);
+      return { ok: true, ack: on ? '치수 프레임을 표시합니다.' : '치수 프레임을 숨깁니다.', text: on ? '치수 프레임 ON — X·Y·Z 외곽 브래킷과 상대 치수(u) 라벨을 표시합니다. 분해 뷰와 함께 켜면 설계도처럼 보입니다.' : '치수 프레임 OFF' };
+    }
+    case 'themeCyan': applyTheme('cyan', badge); return { ok: true, ack: '시안 테마로 전환합니다.', text: '홀로그램 테마: CYAN (자비스 시안)' };
+    case 'themeGold': applyTheme('gold', badge); return { ok: true, ack: '골드 테마로 전환합니다.', text: '홀로그램 테마: GOLD (마크 골드)' };
+    case 'themeCrimson': applyTheme('crimson', badge); return { ok: true, ack: '크림슨 레드 테마로 전환합니다.', text: '홀로그램 테마: CRIMSON (크림슨 레드)' };
+    case 'themeEmerald': applyTheme('emerald', badge); return { ok: true, ack: '에메랄드 테마로 전환합니다.', text: '홀로그램 테마: EMERALD (매트릭스 에메랄드)' };
+    case 'themeNext': { cycleTheme(badge); return { ok: true, ack: currentTheme().name + ' 테마로 전환합니다.', text: '홀로그램 테마: ' + currentTheme().label }; }
     case 'modeDefault': setMode('default', badge); return { ok: true, ack: '기본 비서 모드로 돌아갑니다.', text: '성격 모드: 기본 비서' };
     case 'modeFriendly': setMode('friendly', badge); return { ok: true, ack: '친구 모드로 전환합니다.', text: '성격 모드: 친구 모드' };
     case 'modeCoach': setMode('coach', badge); return { ok: true, ack: '스파르타 코치 모드로 전환합니다.', text: '성격 모드: 스파르타 코치' };
@@ -3309,7 +4077,7 @@ function runCommand(id, src, opts){
     case 'reactor': case 'earth': case 'cup': case 'crystal': switchModel(id, badge); return { ok: true, ack: MODEL_DEFS[id].name + ' 모델을 띄웁니다.', text: MODEL_DEFS[id].name + ' 모델을 띄웠습니다.' };
     case 'help': {
       showHelpToast(); addLog('도움말 표시', badge);
-      return { ok: true, ack: '도움말을 표시합니다.', text: '사용 가능한 음성 명령: 스캔, 분해, 다시 모아, 엑스레이, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 카메라 켜/꺼/전환. 모델 전환: 아크 리액터, 지구, 컵라면, 크리스탈, 다음 모델. 성격 모드: 기본 모드, 친구 모드, 코치 모드, 밤 모드. 메모: “메모해 ○○”, “메모 보여줘”, “메모 다 지워”. “자비스”라고 부르면 대화할 수 있어요.' };
+      return { ok: true, ack: '도움말을 표시합니다.', text: '사용 가능한 음성 명령: 스캔, 분해, 다시 모아, 엑스레이, 치수 보여줘, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 카메라 켜/꺼/전환. 모델 전환: 아크 리액터, 지구, 컵라면, 크리스탈, 다음 모델. 테마: 시안(기본), 골드, 빨간색(크림슨), 초록(에메랄드), 테마 바꿔. 성격 모드: 기본 모드, 친구 모드, 코치 모드, 밤 모드. 메모: “메모해 ○○”, “메모 보여줘”, “메모 읽어줘”, “메모 다 지워”. 부품은 화면에서 클릭하면 콜아웃으로 정보를 보여 줍니다. “자비스”라고 부르면 대화할 수 있어요.' };
     }
     case 'ttsOn': setTts(true, badge); return { ok: true, ack: '', text: '목소리 출력을 켰습니다.' };
     case 'ttsOff': setTts(false, badge); return { ok: true, ack: '', text: '목소리 출력을 껐습니다.' };
@@ -3611,7 +4379,11 @@ function processHands(res, now){
       if (hand.two.active && hand.two.pinch) {
         const dAng = Math.atan2(Math.sin(ang - hand.two.ang), Math.cos(ang - hand.two.ang));
         if (!state.locked && Math.abs(dAng) < 0.5) { state.rot.y += dAng * 1.7; state.lastManualT = now; }
-        const mapped = lerp(0.5, 2.6, clamp((sd - 0.08) / 0.5, 0, 1));
+        // v3: 설정 패널의 양손 핀치 민감도(config.pinchSens 0.5~2.0) 반영
+        const sens = clamp(Number(config.pinchSens) || 1, 0.5, 2);
+        const rawPinch = clamp((sd - 0.08) / 0.5, 0, 1);
+        const shapedPinch = clamp(0.5 + (rawPinch - 0.5) * sens, 0, 1);
+        const mapped = lerp(0.5, 2.6, shapedPinch);
         state.targetScale = clamp(lerp(state.targetScale, mapped, 0.26), 0.35, 3.2);
         state.lastManualT = now;
       }
@@ -3623,7 +4395,9 @@ function processHands(res, now){
     }
     if (a.g === 'open' && b.g === 'open') {
       const sd = Math.hypot(a.palm.x - b.palm.x, a.palm.y - b.palm.y);
-      const mappedRaw = clamp((sd - 0.12) / 0.34, 0, 1);
+      // v3: 설정 패널의 양손 오픈 분해 임계값(config.explodeMin 0.06~0.24) 반영 — 최대 0.46에서 100%
+      const minD = clamp(Number(config.explodeMin) || 0.12, 0.06, 0.24);
+      const mappedRaw = clamp((sd - minD) / Math.max(0.1, 0.46 - minD), 0, 1);
       const mapped = mappedRaw < 0.02 ? 0 : mappedRaw;
       if (mapped > 0.08 || state.explodeTarget > 0.001) {
         if (Math.abs(mapped - state.explodeTarget) > 0.003) {
@@ -3721,7 +4495,7 @@ glCanvas.addEventListener('pointerdown', function(e){
   try { glCanvas.setPointerCapture(e.pointerId); } catch (err) {}
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, lastT: nowMs() };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: 0, lastT: nowMs() };
     state.dragging = true; state.rotVel.x = 0; state.rotVel.y = 0;
   } else if (pointers.size === 2) {
     touchPinch = { dist: twoPointerDist(), startScale: state.targetScale };
@@ -3741,6 +4515,7 @@ glCanvas.addEventListener('pointermove', function(e){
   if (drag.id === e.pointerId) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.x = e.clientX; drag.y = e.clientY;
+    drag.moved = (drag.moved || 0) + Math.hypot(dx, dy);
     if (!state.locked) {
       state.rot.y += dx * ROT_SENS;
       state.rot.x = clamp(state.rot.x + dy * ROT_SENS, -1.35, 1.35);
@@ -3752,6 +4527,8 @@ glCanvas.addEventListener('pointermove', function(e){
 function endPointer(e){
   if (!pointers.has(e.pointerId)) return;
   const before = pointers.size;
+  // v3: 움직임이 거의 없는 짧은 탭/클릭은 부품 선택(레이캐스트)으로 처리
+  const clickCandidate = (before === 1 && drag.id === e.pointerId && (drag.moved || 0) < 6 && e.type === 'pointerup');
   pointers.delete(e.pointerId);
   if (drag.id === e.pointerId) {
     if (!state.locked) {
@@ -3765,9 +4542,13 @@ function endPointer(e){
   if (before >= 2 && pointers.size === 1) {
     const rest = pointers.entries().next().value;
     if (rest) {
-      drag = { id: rest[0], x: rest[1].x, y: rest[1].y, dx: 0, dy: 0, lastT: nowMs() };
+      drag = { id: rest[0], x: rest[1].x, y: rest[1].y, dx: 0, dy: 0, moved: 0, lastT: nowMs() };
       state.dragging = true; state.rotVel.x = 0; state.rotVel.y = 0;
     }
+    return;
+  }
+  if (clickCandidate && typeof selectPartAt === 'function') {
+    selectPartAt(e.clientX, e.clientY, 'UI');
   }
 }
 glCanvas.addEventListener('pointerup', endPointer);
@@ -3814,6 +4595,11 @@ function reflectUI(){
   const pX = $('pillXray'); if (pX) pX.classList.toggle('on', state.xray);
   const exBtn = $('btnExplode'); if (exBtn) exBtn.classList.toggle('on', state.explodeTarget > 0.5);
   const xrBtn = $('btnXray'); if (xrBtn) xrBtn.classList.toggle('on', state.xray);
+  const thBtn = $('btnTheme');
+  if (thBtn) thBtn.title = '홀로그램 테마 전환: 시안 → 골드 → 크림슨 → 에메랄드 (현재 ' + currentTheme().name + ') — T';
+  const thPill = $('pillTheme'); if (thPill) thPill.textContent = '테마 ' + currentTheme().label;
+  const dBtn = $('btnDims'); if (dBtn) dBtn.classList.toggle('on', state.dims);
+  const dPill = $('pillDims'); if (dPill) dPill.classList.toggle('on', state.dims);
   const mb = $('btnMode');
   if (mb) { const cm = currentMode(); mb.textContent = 'MODE ' + cm.short; mb.title = '자비스 성격 모드: ' + cm.label + ' (누르면 기본 → 친구 → 스파르타 코치 → 밤 순서로 전환)'; }
   const tm = $('tMode'); if (tm) tm.textContent = currentMode().label;
@@ -3864,6 +4650,7 @@ function updateTelemetry(force){
     const sp = [];
     if (state.exploded > 0.05) sp.push('분해 ' + Math.round(state.exploded * 100) + '%');
     if (state.xray) sp.push('X-Ray');
+    if (state.dims) sp.push('치수');
     te.textContent = sp.length ? sp.join(' · ') : '원형';
     te.className = 'v ' + (sp.length ? 'am' : 'dim');
   }
@@ -3902,6 +4689,11 @@ function openSettings(){
   $('cfgModel').value = config.model || '';
   $('cfgRate').value = String(config.rate || 1.05);
   $('cfgRateVal').textContent = Number($('cfgRate').value).toFixed(2) + '×';
+  $('cfgExplodeMin').value = String(config.explodeMin == null ? 0.12 : config.explodeMin);
+  $('cfgExplodeMinVal').textContent = Number($('cfgExplodeMin').value).toFixed(2);
+  $('cfgPinchSens').value = String(config.pinchSens == null ? 1 : config.pinchSens);
+  $('cfgPinchSensVal').textContent = Number($('cfgPinchSens').value).toFixed(2) + '×';
+  updateMicAudioUI();
   applyProviderPresetUI(false);
   const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '연결 테스트로 로컬 AI 서버 상태를 확인할 수 있어요.';
   $('settingsOverlay').classList.add('show');
@@ -4010,6 +4802,11 @@ function animate(){
   // v2: audio wave HUD (every frame, cheap 2D canvas)
   try { waveDraw(dt); } catch (e) {}
 
+  // v3: part callout (leader line) · CAD dimension labels · hover box (DOM/box updates only while active)
+  try { if (state.selectedPart) updatePartCallout(); } catch (e) {}
+  try { if (state.dims) updateDimLabels(); } catch (e) {}
+  if (hoverState.obj) { try { hoverState.box.setFromObject(hoverState.obj); } catch (e) {} }
+
   // wake window expiry
   if (state.awaitingCommand && Date.now() > state.awakeUntil) {
     state.awaitingCommand = false;
@@ -4054,6 +4851,8 @@ function init(){
   $('btnReset').addEventListener('click', function(){ runCommand('reset', 'UI'); });
   $('btnExplode').addEventListener('click', function(){ toggleExplode('UI'); });
   $('btnXray').addEventListener('click', function(){ runCommand('xray', 'UI'); });
+  $('btnTheme').addEventListener('click', function(){ cycleTheme('UI'); });
+  $('btnDims').addEventListener('click', function(){ setDims(!state.dims, 'UI'); });
   $('btnMode').addEventListener('click', function(){ cycleMode('UI'); });
   $('btnTts').addEventListener('click', function(){ setTts(!state.ttsOn, 'UI'); });
   $('btnAiSettings').addEventListener('click', openSettings);
@@ -4124,6 +4923,9 @@ function init(){
   /* settings modal */
   $('cfgProvider').addEventListener('change', function(){ applyProviderPresetUI(true); const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '엔진을 바꿨습니다. 연결 테스트로 확인해 보세요.'; });
   $('cfgRate').addEventListener('input', function(){ $('cfgRateVal').textContent = Number(this.value).toFixed(2) + '×'; });
+  $('cfgExplodeMin').addEventListener('input', function(){ $('cfgExplodeMinVal').textContent = Number(this.value).toFixed(2); config.explodeMin = clamp(parseFloat(this.value) || 0.12, 0.06, 0.24); saveConfig(); });
+  $('cfgPinchSens').addEventListener('input', function(){ $('cfgPinchSensVal').textContent = Number(this.value).toFixed(2) + '×'; config.pinchSens = clamp(parseFloat(this.value) || 1, 0.5, 2); saveConfig(); });
+  $('btnMicAudio').addEventListener('click', function(){ toggleMicAudio(); });
   $('btnSettingsClose').addEventListener('click', closeSettings);
   $('settingsOverlay').addEventListener('click', function(e){ if (e.target === this) closeSettings(); });
   $('btnSettingsSave').addEventListener('click', function(){
@@ -4132,6 +4934,8 @@ function init(){
     config.url = (p === 'off') ? '' : ($('cfgUrl').value.trim() || AI_PRESETS[p].url);
     config.model = (p === 'off') ? '' : $('cfgModel').value.trim();
     config.rate = clamp(parseFloat($('cfgRate').value) || 1.05, 0.7, 1.4);
+    config.explodeMin = clamp(parseFloat($('cfgExplodeMin').value) || 0.12, 0.06, 0.24);
+    config.pinchSens = clamp(parseFloat($('cfgPinchSens').value) || 1, 0.5, 2);
     saveConfig();
     state.aiResolvedModel = null;
     closeSettings();
@@ -4182,6 +4986,7 @@ function init(){
     const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     if (e.key === 'Escape') {
       if ($('settingsOverlay').classList.contains('show')) { closeSettings(); return; }
+      if (state.selectedPart) { deselectPart('UI'); return; }
       if (state.speaking) stopSpeaking();
       return;
     }
@@ -4193,6 +4998,8 @@ function init(){
     else if (k === 'h') { toggleHolo('UI'); }
     else if (k === 'e') { toggleExplode('UI'); }
     else if (k === 'x') { runCommand('xray', 'UI'); }
+    else if (k === 'd') { setDims(!state.dims, 'UI'); }
+    else if (k === 't') { cycleTheme('UI'); }
     else if (k === 'r') { runCommand('reset', 'UI'); }
     else if (k === 'f') { toggleFullscreen(); }
     else if (e.code === 'Space') { e.preventDefault(); toggleLock('UI'); }
@@ -4205,18 +5012,22 @@ function init(){
     // single user gesture → ask camera + mic permissions together
     const ok = await startCamera();
     setTimeout(function(){ setSpeechOn(true, { silent: true }); }, 250);
+    if (config.micAudio && !micFx.active) { try { startMicAudio(); } catch (e) {} }
     if (!ok) addLog('카메라 없이 계속 — 마우스 드래그·휠로 조작하세요', 'SYS');
   });
   $('btnBootNoCam').addEventListener('click', function(){
     document.body.classList.add('started');
     addLog('홀로데스크 가동 (카메라 없이)', 'SYS');
     toast('마우스 드래그·휠로 조작하세요. 카메라 버튼으로 언제든 손 추적을 켤 수 있어요', 'ok');
+    if (config.micAudio && !micFx.active) { try { startMicAudio(); } catch (e) {} }
     updateTelemetry(true);
   });
 
   /* initial scene */
   selectModel('reactor');
   resetView({ modes: true, separate: false });
+  applyTheme(config.theme || 'cyan', 'SYS', true);
+  updateMicAudioUI();
   tickClock();
   setInterval(tickClock, 500);
 
@@ -4248,10 +5059,30 @@ function init(){
         notes: notes.length, notesDone: notes.filter(function(n){ return n.done; }).length, audioLevel: state.audioLevel,
         speaking: state.speaking, speechOn: state.speechOn, scanning: state.scanning, locked: state.locked,
         wire: state.wire, holo: state.holo, modelKey: state.modelKey, modelName: state.modelName,
-        camOn: state.camOn, camFacing: state.camFacing, fps: fpsVal
+        camOn: state.camOn, camFacing: state.camFacing, fps: fpsVal,
+        // v3
+        theme: state.theme, themeCss: getComputedStyle(document.body).getPropertyValue('--cy').trim(),
+        dims: state.dims, dimBox: dimFrame.size ? { x: dimFrame.size.x, y: dimFrame.size.y, z: dimFrame.size.z } : null,
+        micAudio: micFx.active, micLevel: micFx.level, explodeMin: config.explodeMin, pinchSens: config.pinchSens,
+        selectedPart: state.selectedPart ? { name: state.selectedPart.info.name, idx: state.selectedPart.idx, total: state.selectedPart.total, material: state.selectedPart.info.material } : null,
+        calloutVisible: !!(state.selectedPart && calloutEls.card && !calloutEls.card.hidden && !calloutEls.card.classList.contains('hidden-vis')),
+        hoverPart: hoverState.obj ? partInfoFor(hoverState.obj).name : null
       };
     };
     window.__JARVIS__.simulateHands = function(lms){ processHands({ landmarks: lms }, performance.now()); };
+    window.__JARVIS__.pickPartAt = function(x, y, src){ const o = selectPartAt(x, y, src || 'UI'); return o ? partInfoFor(o).name : null; };
+    window.__JARVIS__.deselectPart = function(){ deselectPart('UI'); };
+    window.__JARVIS__.partScreenPos = function(index){
+      if (!currentModel || !currentModel.explodeParts || !currentModel.explodeParts[index]) return null;
+      const box = new THREE.Box3().setFromObject(currentModel.explodeParts[index].obj);
+      if (box.isEmpty()) return null;
+      const v = box.getCenter(new THREE.Vector3()).project(camera);
+      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z };
+    };
+    window.__JARVIS__.partCount = function(){ return (currentModel && currentModel.explodeParts) ? currentModel.explodeParts.length : 0; };
+    window.__JARVIS__.setMicAudio = function(on){ return on ? startMicAudio() : Promise.resolve(stopMicAudio(false)); };
+    window.__JARVIS__.setDims = function(on){ return setDims(!!on, 'UI'); };
+    window.__JARVIS__.applyTheme = function(k){ return applyTheme(k, 'UI'); };
   }
 
   animate();
