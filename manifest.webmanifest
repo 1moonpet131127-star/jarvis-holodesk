@@ -1,0 +1,32 @@
+{
+  "name": "자비스 홀로데스크",
+  "short_name": "자비스",
+  "description": "손 제스처·한국어 음성 명령·로컬 AI로 조작하는 J.A.R.V.I.S. HoloDesk 3D 홀로그램 워크벤치",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="자비스">
+<meta name="description" content="손 제스처·한국어 음성 명령·로컬 AI로 조작하는 J.A.R.V.I.S. HoloDesk 3D 홀로그램 워크벤치">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>J.A.R.V.I.S. HoloDesk — 자비스 홀로데스크</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23041a2c' stroke='%234fe6ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%234fe6ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%234fe6ff'/%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   JARVIS HoloDesk — Stark-style HUD & workbench
+   ============================================================ */
+:root{
+  --cy:#4fe6ff; --cy2:#23a8ff; --am:#ffb454; --mg:#b98bff; --red:#ff5d73; --green:#55f2b0;
+  --bg:#020811; --text:#dff6ff; --dim:#7fa8bd;
+  --line:rgba(79,230,255,.28); --line-strong:rgba(79,230,255,.55);
+  --glass:linear-gradient(160deg, rgba(6,27,46,.80), rgba(2,12,23,.62));
+  --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+  --sans: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+[hidden]{display:none !important;}
+html,body{margin:0; padding:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text); font-family:var(--sans);}
+button{font-family:inherit;}
+svg{display:block;}
+
+/* ---------- Background layers ---------- */
+#bgFallback{position:fixed; inset:0; z-index:0; overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(24,96,150,.38), transparent 62%),
+    radial-gradient(ellipse at 82% 92%, rgba(120,60,210,.20), transparent 58%),
+    radial-gradient(ellipse at 10% 85%, rgba(20,120,150,.18), transparent 55%),
+    linear-gradient(180deg,#030c18,#01040a 72%);
+}
+#bgFallback::before{content:""; position:absolute; left:-25%; right:-25%; bottom:-2%; height:48%;
+  background-image:
+    linear-gradient(rgba(79,230,255,.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,230,255,.16) 1px, transparent 1px);
+  background-size:64px 64px;
+  transform:perspective(520px) rotateX(72deg); transform-origin:bottom center;
+  -webkit-mask-image:linear-gradient(to top, rgba(0,0,0,.9) 10%, transparent 92%);
+  mask-image:linear-gradient(to top, rgba(0,0,0,.9) 10%, transparent 92%);
+  animation:gridScroll 5s linear infinite;
+}
+#bgFallback::after{content:""; position:absolute; inset:-20%;
+  background:radial-gradient(circle at 50% 42%, rgba(79,230,255,.12), transparent 34%);
+  animation:auraPulse 6s ease-in-out infinite;}
+@keyframes gridScroll{from{background-position:0 0,0 0;} to{background-position:0 64px,0 0;}}
+@keyframes auraPulse{0%,100%{opacity:.55;} 50%{opacity:1;}}
+
+#videoWrap{position:fixed; inset:0; z-index:1; opacity:0; transition:opacity .7s ease; overflow:hidden; background:#000; pointer-events:none;}
+body.cam-on #videoWrap{opacity:1;}
+#webcam{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); filter:brightness(.60) contrast(1.07) saturate(.78);}
+body.cam-rear #webcam{transform:none;}
+#videoTint{position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(0deg, rgba(79,230,255,.045) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgba(2,14,28,.62), rgba(2,16,30,.22) 38%, rgba(2,10,20,.68)),
+    radial-gradient(ellipse at 50% 45%, rgba(35,168,255,.10), transparent 62%);}
+#handCanvas{position:fixed; inset:0; z-index:3; width:100%; height:100%; pointer-events:none;}
+#gl{position:fixed; inset:0; z-index:4; width:100%; height:100%; display:block; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+#gl:active{cursor:grabbing;}
+
+/* ---------- HUD shell ---------- */
+#hud{position:fixed; inset:0; z-index:20; pointer-events:none; font-size:13px; user-select:none;}
+#hud::before{content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(1,5,12,.62) 100%);}
+#hud > *{position:absolute; z-index:1;}
+
+.panel{position:relative; pointer-events:auto;
+  background:var(--glass);
+  border:1px solid var(--line); border-radius:14px;
+  -webkit-backdrop-filter:blur(13px) saturate(1.25); backdrop-filter:blur(13px) saturate(1.25);
+  box-shadow:0 10px 34px rgba(0,0,0,.38), inset 0 0 26px rgba(40,160,255,.06), 0 0 0 1px rgba(0,0,0,.35);
+}
+.panel::before,.panel::after{content:""; position:absolute; width:16px; height:16px; pointer-events:none; opacity:.9;}
+.panel::before{top:-1px; left:-1px; border-top:2px solid var(--cy); border-left:2px solid var(--cy); border-top-left-radius:14px;}
+.panel::after{bottom:-1px; right:-1px; border-bottom:2px solid var(--cy); border-right:2px solid var(--cy); border-bottom-right-radius:14px;}
+.panel-head{display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-size:10px; letter-spacing:.24em; color:var(--cy); text-transform:uppercase; margin-bottom:8px; font-weight:700;}
+.panel-head small{font-size:9px; letter-spacing:.14em; color:var(--dim); font-weight:600;}
+.dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dim); margin-right:6px; vertical-align:1px; box-shadow:0 0 0 3px rgba(127,168,189,.12);}
+.dot.on{background:var(--green); box-shadow:0 0 8px var(--green), 0 0 0 3px rgba(85,242,176,.15); animation:blink 1.8s ease-in-out infinite;}
+.dot.warn{background:var(--am); box-shadow:0 0 8px var(--am), 0 0 0 3px rgba(255,180,84,.15);}
+.dot.err{background:var(--red); box-shadow:0 0 8px var(--red), 0 0 0 3px rgba(255,93,115,.15);}
+.dot.load{background:var(--cy); box-shadow:0 0 8px var(--cy); animation:blink .7s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;} 50%{opacity:.35;}}
+
+/* ---------- Brand (top-left) ---------- */
+.brand{top:18px; left:18px; display:flex; align-items:center; gap:13px; padding:11px 18px 11px 13px; min-width:315px;}
+.brand-logo{width:46px; height:46px; flex:none; filter:drop-shadow(0 0 8px rgba(79,230,255,.55)); animation:logoSpin 26s linear infinite;}
+@keyframes logoSpin{to{transform:rotate(360deg);}}
+.brand-txt h1{margin:0; font-size:19px; letter-spacing:.24em; font-weight:800; color:#eafcff;
+  text-shadow:0 0 14px rgba(79,230,255,.65), 0 0 2px rgba(79,230,255,.9); white-space:nowrap;}
+.brand-txt h1 span{color:var(--cy); font-weight:700;}
+.brand-sub{margin-top:3px; font-size:9px; letter-spacing:.3em; color:var(--dim); white-space:nowrap;}
+.brand-clock{margin-top:5px; font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--cy); opacity:.92; white-space:nowrap;}
+.brand-clock .sep{color:var(--dim); margin:0 5px;}
+#btnFullscreen{margin-left:6px; width:30px; height:30px; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line); background:rgba(8,30,50,.5); color:var(--cy); cursor:pointer; transition:.15s;}
+#btnFullscreen:hover{background:rgba(24,90,140,.6); box-shadow:0 0 12px rgba(79,230,255,.35);}
+
+/* ---------- Right column (telemetry + AI + legend) ---------- */
+#rightCol{top:18px; right:18px; bottom:146px; width:300px; display:flex; flex-direction:column; gap:10px; align-items:stretch; pointer-events:none;}
+#rightCol > #infoCol{display:contents;}
+#rightCol .panel{position:relative; width:100%; pointer-events:auto; flex:none;}
+#telemetry{order:1;} #aiPanel{order:2;} #legendPanel{order:3;}
+.ph-right{display:inline-flex; align-items:center; gap:4px;}
+.m-sheet-close{display:none;}
+#mobileBar{display:none;}
+#telemetry{padding:12px 15px 11px;}
+.tel-row{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:3.5px 0; border-bottom:1px dashed rgba(79,230,255,.10); font-size:12px;}
+.tel-row:last-of-type{border-bottom:none;}
+.tel-row .k{color:var(--dim); letter-spacing:.04em; white-space:nowrap; font-size:11px;}
+.tel-row .v{font-family:var(--mono); color:#c8f5ff; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:168px;}
+.tel-row .v.cy{color:var(--cy); font-weight:700;}
+.tel-row .v.am{color:var(--am);}
+.tel-row .v.gr{color:var(--green);}
+.tel-row .v.dim{color:var(--dim);}
+#tModel{font-family:var(--sans); font-weight:700; font-size:12px;}
+.pills{display:flex; flex-wrap:wrap; gap:5px; margin-top:9px;}
+.pill{font-size:10px; letter-spacing:.08em; padding:3px 8px; border-radius:999px; border:1px solid rgba(127,168,189,.32); color:var(--dim); background:rgba(4,18,30,.5); transition:.2s;}
+.pill.on{border-color:var(--cy); color:#eafcff; background:rgba(35,168,255,.22); box-shadow:0 0 10px rgba(79,230,255,.24), inset 0 0 8px rgba(79,230,255,.15);}
+.pill.warn{border-color:var(--am); color:var(--am); background:rgba(255,180,84,.10);}
+
+/* ---------- Voice console (bottom-left) ---------- */
+#voicePanel{left:18px; bottom:146px; width:336px; padding:12px 14px 11px;}
+.voice-top{display:flex; align-items:center; gap:8px;}
+#speechStateText{font-size:11px; color:var(--dim); letter-spacing:.05em; flex:1;}
+#btnMicToggle{display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(8,30,50,.55); color:var(--text); cursor:pointer; transition:.15s;}
+#btnMicToggle:hover{border-color:var(--cy); box-shadow:0 0 10px rgba(79,230,255,.3);}
+#btnMicToggle.on{background:linear-gradient(180deg, rgba(35,168,255,.4), rgba(10,70,110,.55)); border-color:var(--cy); color:#fff;}
+#speechLive{margin:9px 0 8px; padding:8px 10px; min-height:38px; border-radius:9px; font-size:13px; line-height:1.45; color:#eafcff;
+  background:rgba(2,14,26,.6); border:1px solid rgba(79,230,255,.16); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#speechLive.interim{color:var(--dim); font-style:italic;}
+#speechLive .kw{color:var(--cy); font-weight:700; text-shadow:0 0 8px rgba(79,230,255,.6);}
+#voiceLog{list-style:none; margin:0; padding:0; max-height:118px; overflow:hidden; display:flex; flex-direction:column; gap:2px;}
+.log-item{display:flex; align-items:baseline; gap:7px; font-size:11.5px; padding:3px 0; border-bottom:1px dashed rgba(79,230,255,.08); line-height:1.35;}
+.log-item:last-child{border-bottom:none;}
+.log-time{font-family:var(--mono); font-size:10px; color:var(--dim); flex:none;}
+.badge{font-family:var(--mono); font-size:9px; letter-spacing:.06em; padding:1px 5px; border-radius:4px; flex:none; border:1px solid rgba(79,230,255,.3); color:var(--cy); background:rgba(35,168,255,.12);}
+.badge.UI{color:#9fd1ff; border-color:rgba(120,180,255,.35); background:rgba(80,140,255,.10);}
+.badge.HAND{color:var(--am); border-color:rgba(255,180,84,.4); background:rgba(255,180,84,.10);}
+.badge.SYS{color:var(--dim); border-color:rgba(127,168,189,.3); background:rgba(127,168,189,.08);}
+.badge.ERR{color:var(--red); border-color:rgba(255,93,115,.4); background:rgba(255,93,115,.10);}
+.log-text{color:#cfeeff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+/* ---------- AI conversation panel (right) ---------- */
+#aiPanel{flex:1 1 auto !important; min-height:168px; max-height:336px; display:flex; flex-direction:column; padding:11px 13px 10px;}
+#aiPanel .panel-head{margin-bottom:6px;}
+.ai-status{display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--dim); margin:-1px 0 6px; letter-spacing:.02em; white-space:nowrap; overflow:hidden;}
+.ai-status b{color:#cdefff; font-weight:600;}
+.ai-status .spacer{flex:1;}
+#wakeStatus{color:var(--cy); font-size:10px;}
+#wakeStatus.awake{color:var(--am); font-weight:700; text-shadow:0 0 8px rgba(255,180,84,.55);}
+.mini-btn{font-size:10px; padding:3px 7px; border-radius:7px; border:1px solid var(--line); background:rgba(8,30,50,.55); color:var(--text); cursor:pointer; transition:.15s; white-space:nowrap; letter-spacing:.04em;}
+.mini-btn:hover{border-color:var(--cy); box-shadow:0 0 8px rgba(79,230,255,.25);}
+.mini-btn.on{background:rgba(35,168,255,.28); border-color:var(--cy); color:#fff;}
+#chatLog{flex:1 1 auto; min-height:58px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:4px 2px 6px; scrollbar-width:thin; scrollbar-color:rgba(79,230,255,.35) transparent;}
+#chatLog::-webkit-scrollbar{width:5px;}
+#chatLog::-webkit-scrollbar-thumb{background:rgba(79,230,255,.3); border-radius:3px;}
+.msg{max-width:92%; padding:6px 9px; border-radius:10px; font-size:11.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word;}
+.msg.ai{align-self:flex-start; background:rgba(10,44,70,.68); border:1px solid rgba(79,230,255,.22); color:#dff6ff; border-top-left-radius:3px;}
+.msg.user{align-self:flex-end; background:rgba(35,120,180,.34); border:1px solid rgba(79,230,255,.34); color:#f0fbff; border-top-right-radius:3px;}
+.msg.sys{align-self:center; background:transparent; border:none; color:var(--dim); font-size:10px; padding:1px 4px; text-align:center;}
+.msg.typing{color:var(--cy); font-style:italic; opacity:.85;}
+.chat-form{display:flex; gap:5px; margin-top:5px;}
+#chatInput{flex:1; min-width:0; padding:8px 10px; border-radius:9px; border:1px solid rgba(79,230,255,.24); background:rgba(2,14,26,.7); color:#eafcff; font-size:12px; font-family:inherit; outline:none;}
+#chatInput::placeholder{color:#5d859b;}
+#chatInput:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(79,230,255,.15), 0 0 12px rgba(79,230,255,.18);}
+#btnChatSend{flex:none; width:34px; display:grid; place-items:center; border-radius:9px; border:1px solid var(--line-strong); background:linear-gradient(180deg, rgba(35,168,255,.45), rgba(10,64,104,.6)); color:#fff; cursor:pointer;}
+#btnChatSend:hover{box-shadow:0 0 12px rgba(79,230,255,.35);}
+#chatChips{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
+.chip{font-size:10px; padding:3px 7px; border-radius:999px; border:1px solid rgba(79,230,255,.24); background:rgba(8,30,50,.5); color:#bfe8fa; cursor:pointer; transition:.15s;}
+.chip:hover{border-color:var(--cy); background:rgba(35,120,180,.3); color:#fff;}
+
+/* ---------- Legend (right column, bottom) ---------- */
+#legendPanel{padding:10px 13px 9px;}
+.lg-row{display:flex; align-items:flex-start; gap:9px; padding:4px 0; font-size:11.5px; line-height:1.4; color:#c6e8f7;}
+.lg-key{flex:none; min-width:74px; text-align:center; font-size:10.5px; padding:2px 6px; border-radius:6px; border:1px solid rgba(79,230,255,.3); color:var(--cy); background:rgba(35,168,255,.10); font-weight:700;}
+.lg-key.am{color:var(--am); border-color:rgba(255,180,84,.4); background:rgba(255,180,84,.09);}
+
+/* ---------- Scan / progress banner ---------- */
+#scanBanner{top:20px; left:50%; transform:translateX(-50%); width:360px; padding:9px 16px 11px; text-align:center;
+  border-radius:12px; background:rgba(3,17,31,.82); border:1px solid var(--line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  opacity:0; transition:opacity .25s; pointer-events:none; box-shadow:0 0 24px rgba(35,168,255,.18);}
+#scanBanner.show{opacity:1;}
+#scanLabel{font-size:12px; letter-spacing:.14em; color:var(--cy); font-weight:700;}
+#scanTrack{height:4px; margin-top:7px; border-radius:2px; overflow:hidden; background:rgba(79,230,255,.14);}
+#scanBarFill{height:100%; width:0%; border-radius:2px; background:linear-gradient(90deg,#1f8cff,#4fe6ff,#bff7ff); box-shadow:0 0 10px rgba(79,230,255,.8); transition:width .08s linear;}
+#scanBanner.indet #scanBarFill{width:36%; transition:none; animation:indetBar 1.15s ease-in-out infinite;}
+@keyframes indetBar{0%{margin-left:-38%;} 100%{margin-left:102%;}}
+
+/* ---------- Dock ---------- */
+#dock{left:50%; bottom:16px; transform:translateX(-50%); display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 7px;
+  max-width:min(1280px, calc(100vw - 20px)); padding:9px 12px; border-radius:18px; pointer-events:auto;
+  background:linear-gradient(180deg, rgba(6,26,45,.82), rgba(2,11,21,.78));
+  border:1px solid var(--line); -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25);
+  box-shadow:0 12px 36px rgba(0,0,0,.45), inset 0 0 24px rgba(40,160,255,.06);}
+.dock-group{display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:center;}
+.dock-div{width:1px; height:30px; background:linear-gradient(180deg, transparent, var(--line-strong), transparent); margin:0 3px;}
+.btn{display:inline-flex; align-items:center; gap:6px; padding:8px 10px; border-radius:10px; border:1px solid rgba(79,230,255,.22);
+  background:rgba(8,30,50,.58); color:var(--text); font-size:12px; font-weight:600; letter-spacing:.01em; cursor:pointer; white-space:nowrap; transition:transform .12s, background .15s, border-color .15s, box-shadow .15s;}
+.btn svg{width:16px; height:16px; flex:none; opacity:.92;}
+.btn:hover{border-color:var(--line-strong); background:rgba(18,64,100,.62); transform:translateY(-1px); box-shadow:0 0 14px rgba(79,230,255,.22);}
+.btn:active{transform:translateY(0) scale(.97);}
+.btn.on{background:linear-gradient(180deg, rgba(35,168,255,.40), rgba(10,64,104,.62)); border-color:var(--cy); color:#fff;
+  box-shadow:inset 0 0 12px rgba(79,230,255,.25), 0 0 14px rgba(79,230,255,.28);}
+.btn.warn.on{background:linear-gradient(180deg, rgba(255,180,84,.34), rgba(120,70,16,.5)); border-color:var(--am); box-shadow:inset 0 0 12px rgba(255,180,84,.2), 0 0 14px rgba(255,180,84,.22);}
+.btn:disabled{opacity:.38; cursor:not-allowed; transform:none; box-shadow:none;}
+.btn .lbl-short{display:none;}
+.mbtn{display:inline-flex; align-items:center; gap:7px; padding:6px 10px 6px 7px; border-radius:11px; border:1px solid rgba(79,230,255,.22);
+  background:rgba(8,30,50,.58); color:var(--text); cursor:pointer; transition:transform .12s, background .15s, border-color .15s, box-shadow .15s; text-align:left;}
+.mbtn:hover{border-color:var(--line-strong); background:rgba(18,64,100,.6); transform:translateY(-1px);}
+.mbtn .mnum{font-family:var(--mono); font-size:10px; color:var(--cy); border:1px solid rgba(79,230,255,.35); border-radius:7px; padding:3px 5px; background:rgba(35,168,255,.10); flex:none;}
+.mbtn .mtx{display:flex; flex-direction:column; line-height:1.15;}
+.mbtn .mtx b{font-size:12px; font-weight:700; white-space:nowrap;}
+.mbtn .mtx small{font-size:8px; letter-spacing:.12em; color:var(--dim); white-space:nowrap;}
+.mbtn.on{background:linear-gradient(180deg, rgba(35,168,255,.40), rgba(10,64,104,.62)); border-color:var(--cy); box-shadow:inset 0 0 12px rgba(79,230,255,.25), 0 0 14px rgba(79,230,255,.28);}
+.mbtn.on .mnum{background:rgba(79,230,255,.28); color:#fff;}
+.mbtn.on .mtx small{color:#bfeaff;}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed; top:86px; left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;}
+.toast{padding:10px 18px; border-radius:11px; font-size:13px; font-weight:600; color:#eafcff;
+  background:rgba(5,24,42,.93); border:1px solid var(--line); border-left:3px solid var(--cy);
+  box-shadow:0 8px 28px rgba(0,0,0,.45), 0 0 18px rgba(79,230,255,.14);
+  animation:toastIn .25s ease both, toastOut .45s ease 3.1s both;}
+.toast.warn{border-left-color:var(--am);}
+.toast.err{border-left-color:var(--red);}
+.toast.ok{border-left-color:var(--green);}
+@keyframes toastIn{from{opacity:0; transform:translateY(-10px) scale(.96);} to{opacity:1; transform:none;}}
+@keyframes toastOut{to{opacity:0; transform:translateY(-8px);}}
+
+/* ---------- Offline overlay ---------- */
+#offlineOverlay{position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at center, rgba(30,18,4,.90), rgba(2,6,12,.97)); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); padding:20px;}
+#offlineOverlay.show{display:flex;}
+.offline-card{width:min(620px, 94vw); padding:30px 34px; border-radius:18px; border:1px solid rgba(255,180,84,.45);
+  background:linear-gradient(160deg, rgba(30,22,10,.92), rgba(8,10,16,.92)); text-align:center; box-shadow:0 0 60px rgba(255,180,84,.12);}
+.offline-card h2{margin:0 0 10px; font-size:22px; letter-spacing:.08em; color:var(--am);}
+.offline-card p{margin:8px 0; font-size:13.5px; line-height:1.7; color:#e9e2d2;}
+.offline-card code{font-family:var(--mono); font-size:12px; background:rgba(255,255,255,.08); padding:2px 6px; border-radius:5px; color:#ffd89a;}
+.offline-card .hint{margin-top:14px; font-size:12px; color:#b9ad97; text-align:left; line-height:1.75;}
+
+/* ---------- Boot overlay ---------- */
+#bootOverlay{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px;
+  background:radial-gradient(ellipse at 50% 42%, rgba(8,38,66,.86), rgba(1,5,10,.96) 75%); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+  transition:opacity .55s ease, visibility .55s;}
+body.started #bootOverlay{opacity:0; visibility:hidden; pointer-events:none;}
+.boot-card{position:relative; width:min(760px, 95vw); max-height:95vh; overflow-y:auto; padding:34px 40px 30px; border-radius:24px; text-align:center;
+  background:linear-gradient(165deg, rgba(6,30,52,.90), rgba(2,10,20,.86)); border:1px solid var(--line);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 30px 80px rgba(0,0,0,.6), inset 0 0 60px rgba(35,168,255,.08), 0 0 90px rgba(35,168,255,.10);}
+.boot-card::before,.boot-card::after{content:""; position:absolute; width:30px; height:30px; pointer-events:none;}
+.boot-card::before{top:-1px; left:-1px; border-top:3px solid var(--cy); border-left:3px solid var(--cy); border-top-left-radius:24px;}
+.boot-card::after{bottom:-1px; right:-1px; border-bottom:3px solid var(--cy); border-right:3px solid var(--cy); border-bottom-right-radius:24px;}
+.boot-logo{width:86px; height:86px; margin:0 auto 12px; filter:drop-shadow(0 0 16px rgba(79,230,255,.6)); animation:logoSpin 30s linear infinite;}
+.boot-kicker{font-size:10px; letter-spacing:.42em; color:var(--cy); opacity:.85;}
+.boot-card h1{margin:8px 0 4px; font-size:clamp(24px, 3.4vw, 34px); letter-spacing:.24em; font-weight:800; color:#f0fdff;
+  text-shadow:0 0 22px rgba(79,230,255,.65);}
+.boot-card h1 span{color:var(--cy);}
+.boot-sub{font-size:12px; letter-spacing:.16em; color:var(--dim); margin-bottom:18px;}
+.boot-feats{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; text-align:left; margin:16px 0 18px;}
+.boot-feat{display:flex; gap:9px; align-items:flex-start; padding:8px 10px; border-radius:10px; background:rgba(4,20,36,.55); border:1px solid rgba(79,230,255,.14); font-size:12px; line-height:1.45; color:#cdebfa;}
+.boot-feat b{color:#eafcff;}
+.boot-feat .ic{color:var(--cy); flex:none; margin-top:1px;}
+.boot-actions{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:6px;}
+.btn-primary{display:inline-flex; align-items:center; gap:9px; padding:13px 26px; border-radius:12px; border:none; cursor:pointer;
+  font-size:15px; font-weight:800; letter-spacing:.04em; color:#02131f;
+  background:linear-gradient(180deg, #8df1ff, #35c6ff 45%, #1f9dff); box-shadow:0 0 26px rgba(79,230,255,.45), inset 0 1px 0 rgba(255,255,255,.6);
+  transition:transform .12s, box-shadow .15s;}
+.btn-primary:hover{transform:translateY(-1px); box-shadow:0 0 38px rgba(79,230,255,.65), inset 0 1px 0 rgba(255,255,255,.6);}
+.btn-primary:active{transform:scale(.98);}
+.btn-ghost{display:inline-flex; align-items:center; gap:8px; padding:13px 20px; border-radius:12px; cursor:pointer; font-size:13px; font-weight:600;
+  color:#cdebfa; background:rgba(8,30,50,.6); border:1px solid var(--line); transition:.15s;}
+.btn-ghost:hover{border-color:var(--cy); box-shadow:0 0 14px rgba(79,230,255,.25);}
+.boot-note{margin-top:15px; font-size:11.5px; line-height:1.65; color:var(--dim);}
+.boot-note b{color:#bfeaff;}
+
+/* ---------- Drag & drop overlay ---------- */
+#dropOverlay{position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; pointer-events:none;
+  opacity:0; transition:opacity .2s; background:rgba(2,12,24,.80);}
+body.drag-over #dropOverlay{opacity:1;}
+.drop-inner{padding:34px 54px; border-radius:22px; border:2px dashed var(--cy); text-align:center; color:#eafcff;
+  background:rgba(4,24,42,.85); box-shadow:0 0 60px rgba(79,230,255,.25), inset 0 0 40px rgba(79,230,255,.08);}
+.drop-inner h3{margin:12px 0 6px; font-size:20px; letter-spacing:.06em; color:var(--cy);}
+.drop-inner p{margin:0; font-size:13px; color:#bfe4f6; line-height:1.6;}
+
+/* ---------- Settings modal ---------- */
+#settingsOverlay{position:fixed; inset:0; z-index:120; display:none; align-items:center; justify-content:center; padding:18px;
+  background:rgba(1,6,12,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+#settingsOverlay.show{display:flex;}
+.settings-card{width:min(540px, 94vw); max-height:92vh; overflow-y:auto; padding:22px 24px 20px; pointer-events:auto;}
+.settings-card h2{margin:0 0 4px; font-size:16px; letter-spacing:.1em; color:var(--cy);}
+.settings-card .sub{font-size:11.5px; color:var(--dim); margin-bottom:14px; line-height:1.6;}
+.field{margin-bottom:11px;}
+.field label{display:block; font-size:11px; letter-spacing:.08em; color:#9fc8dc; margin-bottom:5px; font-weight:600;}
+.field input[type=text], .field select{width:100%; padding:9px 11px; border-radius:9px; border:1px solid rgba(79,230,255,.25); background:rgba(2,14,26,.78); color:#eafcff; font-size:12.5px; font-family:var(--mono); outline:none;}
+.field select{font-family:var(--sans);}
+.field input:focus, .field select:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(79,230,255,.14);}
+.field .help{font-size:10.5px; color:var(--dim); margin-top:4px; line-height:1.55;}
+.field .help code{font-family:var(--mono); color:#bfeaff; background:rgba(79,230,255,.08); padding:1px 4px; border-radius:4px;}
+#aiTestResult{font-size:11.5px; margin:6px 0 2px; min-height:18px; line-height:1.55; color:var(--dim);}
+#aiTestResult.ok{color:var(--green);}
+#aiTestResult.err{color:var(--am);}
+.settings-actions{display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:12px; flex-wrap:wrap;}
+.btn.small{padding:9px 14px; font-size:12.5px;}
+.range-row{display:flex; align-items:center; gap:10px;}
+.range-row input[type=range]{flex:1; accent-color:#4fe6ff;}
+.range-row span{font-family:var(--mono); font-size:11px; color:var(--cy); min-width:44px; text-align:right;}
+
+/* ---------- Responsive ---------- */
+@media (max-height: 850px){
+  #legendPanel{display:none;}
+}
+@media (max-width:1180px){
+  #rightCol{width:270px;}
+  #voicePanel{width:300px;}
+  .mbtn .mtx small{display:none;}
+}
+@media (max-width:900px){
+  .brand{min-width:0; padding:9px 12px 9px 10px;}
+  .brand-logo{width:36px; height:36px;}
+  .brand-txt h1{font-size:15px;}
+  .brand-sub{display:none;}
+  #rightCol{top:78px; right:10px; bottom:136px; width:232px; gap:7px;}
+  #telemetry{padding:9px 11px;}
+  #telemetry .tel-row:nth-child(4), #telemetry .tel-row:nth-child(5){display:none;}
+  #voicePanel{left:10px; bottom:136px; width:250px; padding:9px 10px;}
+  #voiceLog{max-height:62px;}
+  #dock{padding:7px 8px; gap:5px;}
+  .btn .lbl{display:none;}
+  .btn{padding:8px;}
+  .mbtn{padding:5px 7px 5px 5px;}
+  .mbtn .mtx b{font-size:11px;}
+  .dock-div{display:none;}
+}
+@media (max-height:640px){
+  #voiceLog{max-height:66px;}
+  #voicePanel{bottom:130px;}
+  #legendPanel{bottom:130px;}
+  .boot-card{padding:22px 26px 20px;}
+  .boot-feats{margin:10px 0 12px;}
+}
+
+/* ============================================================
+   Mobile / narrow portrait (≤900px, 폰 세로 ≤760px 포함) —
+   상단 미니 상태바 + 접이식 시트 + 하단 컴팩트 독
+   (HOLO TELEMETRY · VOICE LINK · AI LINK · GESTURE MAP 은
+    3D 화면을 기본으로 덮지 않고, 필요할 때만 시트로 올라온다)
+   ============================================================ */
+@media (max-width:900px){
+  .brand{display:none;}
+  .m-sheet-close{display:inline-flex; align-items:center; justify-content:center; flex:none; width:26px; height:26px; padding:0; font-size:11px; line-height:1; border-radius:8px;}
+  #mobileBar{
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    left:0; right:0; top:0; z-index:30; max-width:900px; margin:0 auto;
+    padding:calc(6px + env(safe-area-inset-top)) 8px 6px;
+    background:linear-gradient(180deg, rgba(4,20,36,.94), rgba(3,14,26,.80));
+    border-bottom:1px solid var(--line);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    pointer-events:auto;
+  }
+  .mb-left{display:flex; align-items:center; gap:5px; min-width:0;}
+  .mb-logo{width:20px; height:20px; flex:none; filter:drop-shadow(0 0 6px rgba(79,230,255,.55));}
+  .mb-title{display:flex; flex-direction:column; line-height:1.08; min-width:0;}
+  .mb-title b{font-size:9px; letter-spacing:.04em; color:#eafcff; white-space:nowrap;}
+  .mb-title span{font-family:var(--mono); font-size:10px; color:var(--cy); white-space:nowrap;}
+  .mb-dots{display:inline-flex; align-items:center; gap:3px; margin-left:2px; flex:none;}
+  .mb-dots .dot{width:6px; height:6px; margin-right:0; vertical-align:0; box-shadow:0 0 0 2px rgba(127,168,189,.12);}
+  .mb-right{display:flex; align-items:center; gap:4px; flex:none;}
+  .mb-btn{display:inline-flex; align-items:center; justify-content:center; gap:3px; padding:5px 6px; min-height:32px;
+    border-radius:9px; border:1px solid var(--line); background:rgba(8,30,50,.62); color:var(--text);
+    font-size:10px; font-weight:700; letter-spacing:.01em; cursor:pointer; white-space:nowrap;
+    transition:transform .12s, background .15s, border-color .15s;}
+  .mb-btn svg{width:13px; height:13px; flex:none;}
+  .mb-btn.icon{padding:5px 7px;}
+  .mb-btn:active{transform:scale(.95);}
+  .mb-btn[aria-pressed="true"]{background:linear-gradient(180deg, rgba(35,168,255,.42), rgba(10,64,104,.64)); border-color:var(--cy); color:#fff; box-shadow:0 0 10px rgba(79,230,255,.25);}
+
+  #hud::before{background:radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(1,5,12,.48) 100%);}
+
+  /* 데스크톱 플로팅 패널 → 모바일 시트 (기본 숨김, 토글 시에만 표시) */
+  #hud > #rightCol{display:contents;}
+  #hud #rightCol > #infoCol, #hud #aiPanel, #hud #voicePanel{
+    position:fixed; left:8px; right:8px; width:auto; top:auto; max-width:620px; margin-left:auto; margin-right:auto;
+    bottom:calc(var(--m-dock-h, 124px) + 8px + env(safe-area-inset-bottom));
+    max-height:calc(100dvh - var(--m-top-h, 48px) - var(--m-dock-h, 124px) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    z-index:15;
+    opacity:0; visibility:hidden; transform:translateY(16px); pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease, visibility .2s;
+  }
+  #hud #rightCol > #infoCol{
+    display:flex; flex-direction:column; gap:8px; width:auto;
+    overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  }
+  #infoCol > .panel{width:100%;}
+  body.m-panel-info #hud #rightCol > #infoCol,
+  body.m-panel-chat #hud #aiPanel,
+  body.m-panel-voice #hud #voicePanel{
+    opacity:1; visibility:visible; transform:none; pointer-events:auto;
+  }
+  #telemetry{padding:11px 13px 10px;}
+  #telemetry .tel-row:nth-child(4), #telemetry .tel-row:nth-child(5){display:flex;}
+  #hud #legendPanel{display:block; padding:10px 13px 9px;}
+  #hud #aiPanel{min-height:0; max-height:min(62dvh, 540px, calc(100dvh - var(--m-top-h, 48px) - var(--m-dock-h, 124px) - 24px)); padding:11px 12px 10px;}
+  #chatLog{max-height:32dvh; min-height:64px; -webkit-overflow-scrolling:touch;}
+  #chatInput{font-size:16px; padding:9px 10px;}
+  #hud #voicePanel{padding:11px 12px 10px;}
+  #voiceLog{max-height:120px;}
+  #speechLive{white-space:normal; min-height:34px;}
+
+  /* 하단 컨트롤 독: 모델 1줄 + 아이콘 버튼 2줄 그리드 */
+  #hud > #dock{
+    left:0; right:0; bottom:0; transform:none; width:100%; max-width:none;
+    padding:6px 8px calc(8px + env(safe-area-inset-bottom));
+    border-radius:18px 18px 0 0; border-left:none; border-right:none; border-bottom:none;
+    flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:5px; z-index:25;
+  }
+  #modelGroup, #actionGroup{max-width:780px; margin-left:auto; margin-right:auto;}
+  #modelGroup{flex-wrap:nowrap; gap:4px; justify-content:stretch; width:100%;}
+  #modelGroup .mbtn{flex:1 1 0; min-width:0; justify-content:center; padding:5px 4px; gap:0; border-radius:9px;}
+  #modelGroup .mbtn .mnum{display:none;}
+  #modelGroup .mbtn .mtx{min-width:0;}
+  #modelGroup .mbtn .mtx b{font-size:10.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis;}
+  #modelGroup .mbtn .mtx small{display:none;}
+  .dock-div{display:none;}
+  #actionGroup{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; flex-wrap:nowrap; width:100%;}
+  #actionGroup .btn{
+    flex-direction:column; gap:2px; justify-content:center; padding:5px 2px; min-height:42px; min-width:0; border-radius:9px;
+  }
+  #actionGroup .btn svg{width:17px; height:17px;}
+  #actionGroup .btn .lbl{display:block; font-size:9px; font-weight:600; line-height:1.1; letter-spacing:-.02em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* 상단 오버레이 */
+  #scanBanner{top:calc(var(--m-top-h, 46px) + 6px); width:calc(100% - 24px); max-width:420px; z-index:26;}
+  #toasts{top:calc(var(--m-top-h, 46px) + 8px); width:calc(100% - 20px);}
+  .toast{font-size:12px; padding:9px 13px; text-align:center; max-width:100%;}
+
+  /* 부팅·오프라인·설정 모달 (작은 화면) */
+  #bootOverlay{padding:10px;}
+  .boot-card{padding:20px 15px 16px; border-radius:18px; max-height:100dvh;}
+  .boot-logo{width:56px; height:56px; margin-bottom:6px;}
+  .boot-kicker{font-size:8px; letter-spacing:.2em;}
+  .boot-card h1{font-size:22px; letter-spacing:.14em; margin:6px 0 3px;}
+  .boot-sub{font-size:11px; margin-bottom:10px;}
+  .boot-feats{grid-template-columns:1fr; gap:5px; margin:10px 0;}
+  .boot-feat{padding:6px 8px; font-size:11px; line-height:1.4;}
+  .boot-actions{gap:7px;}
+  .btn-primary, .btn-ghost{width:100%; justify-content:center; padding:11px 12px; font-size:13px;}
+  .boot-note{font-size:10px; line-height:1.55; margin-top:9px;}
+  #offlineOverlay{padding:10px;}
+  .offline-card{padding:20px 15px; border-radius:16px;}
+  .offline-card h2{font-size:17px;}
+  .offline-card p{font-size:12.5px;}
+  .settings-card{padding:18px 14px 16px;}
+  .settings-actions{gap:6px;}
+  .settings-actions .btn, .settings-actions .btn-primary{flex:1 1 auto;}
+}
+@media (max-width:350px){
+  .mb-dots{display:none;}
+  .mb-btn span{display:none;}
+  .mb-btn{padding:6px 7px;}
+}
+</style>
+<!-- Three.js import map (ES modules via CDN) -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- Background fallback when the camera is off -->
+<div id="bgFallback"></div>
+
+<!-- Webcam layer -->
+<div id="videoWrap">
+  <video id="webcam" playsinline muted autoplay></video>
+  <div id="videoTint"></div>
+</div>
+<canvas id="handCanvas"></canvas>
+<!-- Three.js WebGL canvas -->
+<canvas id="gl"></canvas>
+
+<!-- ============================ HUD ============================ -->
+<div id="hud">
+
+  <!-- Mobile mini status bar (≤760px only) -->
+  <div id="mobileBar">
+    <div class="mb-left">
+      <svg class="mb-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" stroke="#4fe6ff" stroke-width="2" stroke-dasharray="5 4" opacity=".75"/>
+        <circle cx="32" cy="32" r="20" stroke="#23a8ff" stroke-width="3" opacity=".85"/>
+        <circle cx="32" cy="32" r="8" fill="#a8f6ff"/>
+      </svg>
+      <div class="mb-title"><b>J.A.R.V.I.S.</b><span id="mClock">--:--</span></div>
+      <span class="mb-dots">
+        <i class="dot" id="mDotCam" title="카메라 꺼짐"></i>
+        <i class="dot" id="mDotHand" title="손 추적 꺼짐"></i>
+        <i class="dot" id="mDotAi" title="AI 두뇌 확인 중"></i>
+      </span>
+    </div>
+    <div class="mb-right">
+      <button id="mBtnVoice" class="mb-btn" type="button" aria-pressed="false" aria-label="음성 패널 열기" title="음성 인식 패널">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg><span>음성</span>
+      </button>
+      <button id="mBtnChat" class="mb-btn" type="button" aria-pressed="false" aria-label="채팅 패널 열기" title="자비스 채팅·AI 설정">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.8 8.8 0 0 1-3.9-.9L3 20l1.2-5A8.1 8.1 0 0 1 3 11.5a8.4 8.4 0 0 1 8.5-8.3A8.4 8.4 0 0 1 21 11.5z"/></svg><span>채팅</span>
+      </button>
+      <button id="mBtnInfo" class="mb-btn" type="button" aria-pressed="false" aria-label="상태 패널 열기" title="상태 · 제스처 안내">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>상태</span>
+      </button>
+      <button id="mBtnInstall" class="mb-btn icon" type="button" hidden aria-label="앱으로 설치" title="앱으로 설치 (홈 화면에 추가)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 19h16"/></svg>
+      </button>
+      <button id="mBtnFullscreen" class="mb-btn icon" type="button" aria-label="전체 화면" title="전체 화면">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Brand -->
+  <div class="brand panel">
+    <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" stroke="#4fe6ff" stroke-width="1.4" stroke-dasharray="5 4" opacity=".75"/>
+      <circle cx="32" cy="32" r="22" stroke="#23a8ff" stroke-width="2" opacity=".85"/>
+      <circle cx="32" cy="32" r="12" stroke="#4fe6ff" stroke-width="2.4"/>
+      <circle cx="32" cy="32" r="4.6" fill="#a8f6ff"/>
+      <path d="M32 3v8M32 53v8M3 32h8M53 32h8" stroke="#4fe6ff" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div class="brand-txt">
+      <h1>J.A.R.V.I.S. <span>HOLODESK</span></h1>
+      <div class="brand-sub">STARK HOLOGRAPHIC WORKBENCH · LOCAL</div>
+      <div class="brand-clock"><span id="clockDate">----</span><span class="sep">|</span><span id="clockTime">--:--:--</span></div>
+    </div>
+    <button id="btnFullscreen" title="전체 화면 (F)" aria-label="전체 화면">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </div>
+
+  <!-- Scan / loading progress -->
+  <div id="scanBanner">
+    <div id="scanLabel">스캔 중…</div>
+    <div id="scanTrack"><div id="scanBarFill"></div></div>
+  </div>
+
+  <div id="rightCol">
+  <div id="infoCol">
+  <!-- Telemetry -->
+  <div id="telemetry" class="panel">
+    <div class="panel-head"><span><span class="dot on" id="telDot"></span>HOLO TELEMETRY</span><span class="ph-right"><small>LIVE</small><button type="button" class="mini-btn m-sheet-close" data-close-panel="info" aria-label="상태 패널 닫기" title="닫기">✕</button></span></div>
+    <div class="tel-row"><span class="k">렌더 FPS</span><span class="v cy" id="tFps">--</span></div>
+    <div class="tel-row"><span class="k">카메라</span><span class="v dim" id="tCam">꺼짐</span></div>
+    <div class="tel-row"><span class="k">손 추적</span><span class="v dim" id="tHand">꺼짐</span></div>
+    <div class="tel-row"><span class="k">제스처</span><span class="v" id="tGesture">—</span></div>
+    <div class="tel-row"><span class="k">핀치 거리</span><span class="v" id="tPinch">—</span></div>
+    <div class="tel-row"><span class="k">모델</span><span class="v cy" id="tModel">아크 리액터</span></div>
+    <div class="tel-row"><span class="k">스케일</span><span class="v" id="tScale">1.00×</span></div>
+    <div class="tel-row"><span class="k">회전 (Y / X)</span><span class="v" id="tRot">0° / 0°</span></div>
+    <div class="tel-row"><span class="k">AI 두뇌</span><span class="v dim" id="tAi">내장 비서</span></div>
+    <div class="pills">
+      <span class="pill on" id="pillHolo">홀로그램</span>
+      <span class="pill" id="pillWire">와이어프레임</span>
+      <span class="pill" id="pillLock">회전 잠금</span>
+      <span class="pill on" id="pillSpin">자동 회전</span>
+    </div>
+  </div>
+
+  <!-- Gesture legend (모바일에선 HOLO TELEMETRY와 함께 상태 시트에 표시) -->
+  <div id="legendPanel" class="panel">
+    <div class="panel-head"><span>GESTURE &amp; INPUT MAP</span><span class="ph-right"><small>손 제스처</small><button type="button" class="mini-btn m-sheet-close" data-close-panel="info" aria-label="상태 패널 닫기" title="닫기">✕</button></span></div>
+    <div class="lg-row"><span class="lg-key">오픈팜 ✋</span><span>손바닥을 움직여 모델 회전</span></div>
+    <div class="lg-row"><span class="lg-key">핀치 🤏</span><span>엄지·검지 벌리면 확대 / 오므리면 축소</span></div>
+    <div class="lg-row"><span class="lg-key">주먹 ✊</span><span>잠깐 쥐면 회전 잠금 ↔ 해제</span></div>
+    <div class="lg-row"><span class="lg-key am">브이 ✌</span><span>와이어프레임 모드 켜기/끄기</span></div>
+    <div class="lg-row"><span class="lg-key am">호출어</span><span>“자비스”라고 부르면 대화·목소리 응답</span></div>
+  </div>
+  </div><!-- /infoCol -->
+
+  <!-- J.A.R.V.I.S. AI conversation panel -->
+  <div id="aiPanel" class="panel">
+    <div class="panel-head"><span><span class="dot" id="aiDot"></span>J.A.R.V.I.S. AI LINK</span>
+      <span style="display:flex;gap:4px">
+        <button class="mini-btn on" id="btnTts" title="자비스 목소리 출력(TTS) 켜기/끄기">TTS ON</button>
+        <button class="mini-btn" id="btnAiSettings" title="로컬 AI(Ollama / OpenJarvis) 설정">⚙ AI 설정</button>
+        <button class="mini-btn m-sheet-close" type="button" data-close-panel="chat" aria-label="채팅 패널 닫기" title="닫기">✕</button>
+      </span>
+    </div>
+    <div class="ai-status"><span id="aiStatusText">AI 두뇌 확인 중…</span><span class="spacer"></span><span id="wakeStatus">호출어 “자비스” 대기</span></div>
+    <div id="chatLog" aria-live="polite"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input type="text" id="chatInput" placeholder="“자비스”라고 말하거나 여기에 질문…" maxlength="300" aria-label="자비스에게 질문">
+      <button type="submit" id="btnChatSend" title="보내기" aria-label="보내기">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-6.5 16-2.8-6.2z"/><path d="M10.7 13.8 20 4"/></svg>
+      </button>
+    </form>
+    <div id="chatChips">
+      <button class="chip" data-say="스캔해줘">스캔해줘</button>
+      <button class="chip" data-say="합쳐줘">합쳐줘</button>
+      <button class="chip" data-say="오늘 뭐 하면 좋을까?">오늘 뭐 할까?</button>
+      <button class="chip" data-say="너는 뭘 할 수 있어?">기능 알려줘</button>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- Voice console -->
+  <div id="voicePanel" class="panel">
+    <div class="panel-head"><span><span class="dot" id="speechDot"></span>VOICE LINK</span><span class="ph-right"><small>ko-KR · WEB SPEECH</small><button type="button" class="mini-btn m-sheet-close" data-close-panel="voice" aria-label="음성 패널 닫기" title="닫기">✕</button></span></div>
+    <div class="voice-top">
+      <span id="speechStateText">음성 인식 꺼짐 — MIC ON을 누르세요</span>
+      <button id="btnMicToggle" title="음성 인식 켜기/끄기">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+        <span id="btnMicToggleLabel">MIC ON</span>
+      </button>
+    </div>
+    <div id="speechLive">“자비스” 호출 · “스캔” · “합쳐” · “돌려” … 이라고 말해 보세요</div>
+    <ul id="voiceLog"></ul>
+  </div>
+
+  <!-- Control dock -->
+  <div id="dock">
+    <div class="dock-group" id="modelGroup">
+      <button class="mbtn on" data-model="reactor" title="① 아크 리액터 — 말: 아크 리액터">
+        <span class="mnum">01</span><span class="mtx"><b>아크 리액터</b><small>ARC REACTOR</small></span>
+      </button>
+      <button class="mbtn" data-model="earth" title="② 지구 · 궤도 링 — 말: 지구">
+        <span class="mnum">02</span><span class="mtx"><b>지구 궤도</b><small>EARTH ORBIT</small></span>
+      </button>
+      <button class="mbtn" data-model="cup" title="③ 3분 뚜껑컵 프로토타입 — 말: 컵라면 / 합쳐 / 분리">
+        <span class="mnum">03</span><span class="mtx"><b>3분 뚜껑컵</b><small>CUP + HOURGLASS</small></span>
+      </button>
+      <button class="mbtn" data-model="crystal" title="④ 자유 다면체 크리스탈 — 말: 크리스탈">
+        <span class="mnum">04</span><span class="mtx"><b>다면체 크리스탈</b><small>CRYSTAL</small></span>
+      </button>
+    </div>
+    <div class="dock-div"></div>
+    <div class="dock-group" id="actionGroup">
+      <button class="btn" id="btnCam" title="웹캠 켜기/끄기 (C)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.6A2.6 2.6 0 0 1 5.6 6h1.3l1.1-1.7h8l1.1 1.7h1.3A2.6 2.6 0 0 1 21 8.6v8.2a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 16.8z"/><circle cx="12" cy="12.7" r="3.3"/></svg>
+        <span class="lbl">카메라</span>
+      </button>
+      <button class="btn" id="btnFlip" title="전면/후면 카메라 전환 (전면 카메라 사용 중)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 0-13.7-5.6L4 8.6"/><path d="M4 4v4.6h4.6"/><path d="M4 12a8 8 0 0 0 13.7 5.6L20 15.4"/><path d="M20 20v-4.6h-4.6"/><circle cx="12" cy="12" r="2.2"/></svg>
+        <span class="lbl" id="btnFlipLabel">전환</span>
+      </button>
+      <button class="btn" id="btnMic" title="음성 인식 켜기/끄기 (M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+        <span class="lbl">음성 인식</span>
+      </button>
+      <button class="btn" id="btnMerge" title="③ 컵라면 + 모래시계 결합/분리 — 말: 합쳐 / 분리" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="12" r="3.6"/><circle cx="17.5" cy="12" r="3.6"/><path d="M10.1 12h3.8"/></svg>
+        <span class="lbl" id="btnMergeLabel">합치기</span>
+      </button>
+      <button class="btn" id="btnWire" title="와이어프레임 모드 — 말: 와이어프레임 (V)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.4 7.2v9.6L12 21.4 3.6 16.8V7.2z"/><path d="M12 2.6v18.8M3.6 7.2l16.8 9.6M20.4 7.2 3.6 16.8"/></svg>
+        <span class="lbl">와이어</span>
+      </button>
+      <button class="btn" id="btnHolo" title="홀로그램/솔리드 모드 — 말: 홀로그램 (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 8l5.2 2L14 12l-2 5.2L10 12l-5.2-2L10 8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+        <span class="lbl">홀로그램</span>
+      </button>
+      <button class="btn" id="btnLock" title="회전 잠금 — 말: 멈춰 / 돌려 (Space)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span class="lbl">회전 잠금</span>
+      </button>
+      <button class="btn" id="btnReset" title="초기화 — 말: 초기화 (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4 4v4.8h4.8"/></svg>
+        <span class="lbl">초기화</span>
+      </button>
+      <button class="btn" id="btnUpload3d" title="내 .glb / .gltf / .obj 3D 모델 불러오기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
+        <span class="lbl">3D 모델</span>
+      </button>
+      <button class="btn" id="btnUploadImg" title="이미지 → 3D 홀로그램 스캔 카드">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.2"/><circle cx="8.4" cy="9.4" r="1.6"/><path d="M21 15.5l-5-5L5.2 20"/></svg>
+        <span class="lbl">이미지 스캔</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file3d" hidden multiple accept=".glb,.gltf,.obj,.mtl,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.hdr">
+<input type="file" id="fileImg" hidden accept="image/*">
+
+<!-- Toasts -->
+<div id="toasts"></div>
+
+<!-- Drag & drop overlay -->
+<div id="dropOverlay">
+  <div class="drop-inner">
+    <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#4fe6ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto"><path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
+    <h3>파일을 여기에 놓으세요</h3>
+    <p><b>.glb</b> / <b>.gltf</b>(+.bin·텍스처 함께) / <b>.obj</b> → 3D 홀로그램 모델<br>이미지(.png·.jpg) → 배경을 누른 입체 홀로그램 카드</p>
+  </div>
+</div>
+
+<!-- AI brain settings modal -->
+<div id="settingsOverlay" role="dialog" aria-modal="true" aria-label="AI 두뇌 설정">
+  <div class="settings-card panel">
+    <h2>⚙ AI 두뇌 설정</h2>
+    <div class="sub">자비스의 대화 두뇌를 <b>내 PC에서 무료로 도는 로컬 AI</b>에 연결합니다. 로컬 AI 서버가 꺼져 있어도 3D 음성 명령과 내장 비서 응답은 그대로 동작합니다.<br>요청은 아래 로컬 주소(127.0.0.1)로만 보내며, 외부로 나가지 않습니다.</div>
+    <div class="sub" id="settingsLanNote" style="display:none; color:#ffd08a; border:1px solid rgba(255,180,84,.35); border-radius:9px; padding:8px 10px; background:rgba(255,180,84,.08);"></div>
+    <div class="field" id="installField">
+      <label>앱으로 설치 (PWA)</label>
+      <button class="btn small" id="btnInstallApp" type="button" hidden>📲 앱 설치</button>
+      <div class="help" id="installStateText">설치 상태 확인 중…</div>
+    </div>
+    <div class="field">
+      <label for="cfgProvider">로컬 AI 엔진</label>
+      <select id="cfgProvider">
+        <option value="ollama">Ollama — 로컬 (기본 · http://127.0.0.1:11434)</option>
+        <option value="openjarvis">OpenJarvis — OpenAI 호환 (http://127.0.0.1:8000)</option>
+        <option value="off">사용 안 함 — 내장 비서 응답만</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cfgUrl">엔드포인트 URL</label>
+      <input type="text" id="cfgUrl" spellcheck="false" autocomplete="off">
+      <div class="help" id="cfgUrlHelp"></div>
+    </div>
+    <div class="field">
+      <label for="cfgModel">모델 이름</label>
+      <input type="text" id="cfgModel" spellcheck="false" autocomplete="off" placeholder="qwen3.5:2b">
+      <div class="help" id="cfgModelHelp"></div>
+    </div>
+    <div class="field">
+      <label for="cfgRate">목소리 속도 (TTS)</label>
+      <div class="range-row"><input type="range" id="cfgRate" min="0.7" max="1.4" step="0.05" value="1.05"><span id="cfgRateVal">1.05×</span></div>
+    </div>
+    <div id="aiTestResult">연결 테스트로 로컬 AI 서버 상태를 확인할 수 있어요.</div>
+    <div class="settings-actions">
+      <button class="btn small" id="btnAiTest" type="button">연결 테스트</button>
+      <button class="btn small" id="btnSettingsClose" type="button">닫기</button>
+      <button class="btn-primary" id="btnSettingsSave" type="button" style="padding:9px 18px;font-size:13px">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Boot overlay -->
+<div id="bootOverlay">
+  <div class="boot-card">
+    <svg class="boot-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="30" stroke="#4fe6ff" stroke-width="1.2" stroke-dasharray="4 4" opacity=".75"/>
+      <circle cx="32" cy="32" r="24" stroke="#23a8ff" stroke-width="1.8" opacity=".8"/>
+      <circle cx="32" cy="32" r="15" stroke="#4fe6ff" stroke-width="2"/>
+      <circle cx="32" cy="32" r="8" stroke="#4fe6ff" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <circle cx="32" cy="32" r="4" fill="#a8f6ff"/>
+    </svg>
+    <div class="boot-kicker">STARK INDUSTRIES · LOCAL HOLOGRAPHIC WORKBENCH</div>
+    <h1>J.A.R.V.I.S. <span>HOLODESK</span></h1>
+    <div class="boot-sub">자비스 홀로데스크 · 무료 로컬 체험판</div>
+    <div class="boot-feats">
+      <div class="boot-feat"><span class="ic">◈</span><span><b>손 제스처 3D 조작</b> — 웹캠 위에서 손바닥 회전, 핀치 확대/축소, 주먹 잠금</span></div>
+      <div class="boot-feat"><span class="ic">◉</span><span><b>한국어 음성 명령</b> — “스캔”, “합쳐”, “돌려”, “와이어프레임”, “홀로그램”</span></div>
+      <div class="boot-feat"><span class="ic">⬡</span><span><b>내장 3D 모델 4종 + 제품 결합 데모</b> — 아크 리액터 · 지구 · 3분 뚜껑컵 · 크리스탈</span></div>
+      <div class="boot-feat"><span class="ic">▣</span><span><b>내 모델·사진 불러오기</b> — .glb/.gltf/.obj 또는 이미지 → 홀로그램 카드</span></div>
+      <div class="boot-feat"><span class="ic">✦</span><span><b>“자비스” 호출어 + AI 대화</b> — 부르면 깨어나 질문에 답하고 <b>목소리로 읽어 줌</b></span></div>
+      <div class="boot-feat"><span class="ic">⌬</span><span><b>무료 로컬 AI 두뇌</b> — Ollama / OpenJarvis 연결, 꺼져 있어도 내장 비서·명령 동작</span></div>
+    </div>
+    <div class="boot-actions">
+      <button class="btn-primary" id="btnBootStart">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8z"/></svg>
+        홀로데스크 가동 (카메라·마이크 허용)
+      </button>
+      <button class="btn-ghost" id="btnBootNoCam">카메라 없이 시작 (마우스·터치)</button>
+    </div>
+    <div class="boot-note">
+      버튼 한 번으로 <b>카메라·마이크 권한</b>을 함께 요청합니다. 권한을 거부하거나 카메라가 없어도
+      <b>마우스 드래그·휠</b>로 모든 3D 기능을 그대로 사용할 수 있습니다.<br>
+      첫 실행 시 Three.js·MediaPipe 모듈을 CDN에서 받아오므로 <b>인터넷 연결</b>이 필요합니다(카메라 영상은 기기 밖으로 나가지 않음).<br>
+      AI 대화는 <b>선택 사항</b> — 로컬 Ollama/OpenJarvis를 연결하면 질문에 답하고, 없어도 내장 비서가 응답합니다.
+    </div>
+  </div>
+</div>
+
+<!-- Offline / CDN failure overlay -->
+<div id="offlineOverlay">
+  <div class="offline-card">
+    <h2 id="offlineTitle">⚠ 오프라인 — 3D 엔진을 불러오지 못했습니다</h2>
+    <p id="offlineMsg">Three.js CDN 모듈을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p>
+    <div class="hint">
+      · 이 앱은 <code>http://localhost:8090</code>에서 실행 중이며, 첫 로드 때 아래 CDN을 사용합니다:<br>
+      &nbsp;&nbsp;<code>cdn.jsdelivr.net/npm/three@0.169.0</code> · <code>cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18</code><br>
+      &nbsp;&nbsp;<code>storage.googleapis.com/mediapipe-models</code><br>
+      · 인터넷이 연결되어 있다면 방화벽·광고 차단기가 jsdelivr.net을 막고 있지 않은지 확인하세요.<br>
+      · 연결이 복구되면 아래 <b>다시 시도</b>를 누르세요.
+    </div>
+    <div class="boot-actions" style="margin-top:18px">
+      <button class="btn-primary" id="btnOfflineRetry">다시 시도</button>
+      <a class="btn-ghost" href="README_자비스_홀로데스크.md" target="_blank" style="text-decoration:none">문제 해결 안내 보기</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     Early boot watchdog (classic script — runs even if modules fail)
+     ============================================================ -->
+<script>
+(function(){
+  var J = window.__JARVIS__ = { booted:false, ready:false };
+  var shown = false;
+  J.showOffline = function(msg, title){
+    if (shown) return;
+    shown = true;
+    var o = document.getElementById('offlineOverlay');
+    if (!o) return;
+    if (msg) document.getElementById('offlineMsg').innerHTML = msg;
+    if (title) document.getElementById('offlineTitle').textContent = title;
+    o.classList.add('show');
+  };
+  J.hideOffline = function(){ shown = false; var o = document.getElementById('offlineOverlay'); if(o) o.classList.remove('show'); };
+
+  // Resource-level load errors (module script / importmap fetch failures)
+  window.addEventListener('error', function(ev){
+    var t = ev && ev.target;
+    if (t && t.tagName === 'SCRIPT' && !J.booted) {
+      J.showOffline('Three.js CDN 모듈을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    }
+  }, true);
+
+  // Watchdog: module never signalled boot within 15 s
+  setTimeout(function(){
+    if (!J.booted) {
+      J.showOffline('3D 엔진(Three.js ES 모듈)을 15초 안에 불러오지 못했습니다. 인터넷 연결 또는 <code>http://localhost:8090</code> 실행 여부를 확인해 주세요.');
+    }
+  }, 15000);
+
+  document.addEventListener('DOMContentLoaded', function(){
+    var retry = document.getElementById('btnOfflineRetry');
+    if (retry) retry.addEventListener('click', function(){ location.reload(); });
+  });
+})();
+</script>
+
+<!-- ============================================================
+     PWA — 앱 설치(beforeinstallprompt) + 서비스 워커 등록
+     ============================================================ -->
+<script>
+(function(){
+  var deferred = null;
+  function $(id){ return document.getElementById(id); }
+  function isStandalone(){
+    try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; }
+  }
+  function isLocalHttp(){
+    var h = location.hostname || '';
+    return location.protocol === 'https:' || h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+  }
+  function setInstallUI(){
+    var installed = isStandalone();
+    var canPrompt = !!deferred && !installed;
+    var mBtn = $('mBtnInstall'), sBtn = $('btnInstallApp'), st = $('installStateText');
+    if (mBtn) mBtn.hidden = !canPrompt;
+    if (sBtn) { sBtn.hidden = !canPrompt; sBtn.disabled = !canPrompt; }
+    if (!st) return;
+    if (installed) {
+      st.textContent = '✅ 이미 앱으로 설치되어 실행 중이에요 (홈 화면·앱 서랍의 “자비스” 아이콘).';
+    } else if (canPrompt) {
+      st.textContent = '📲 “앱 설치”를 누르면 홈 화면·앱 서랍에 ‘자비스’가 앱처럼 설치됩니다.';
+    } else if (!isLocalHttp()) {
+      st.textContent = '앱 설치와 오프라인 캐시(서비스 워커)는 http://localhost:8090, HTTPS, 또는 Chrome의 보안 예외(README 13번 chrome://flags) 주소에서 동작해요. 지금 주소에서는 자동 설치 버튼이 표시되지 않습니다.';
+    } else {
+      st.textContent = '이 브라우저는 자동 설치 창을 지원하지 않아요. Chrome 메뉴 ⋮ → “앱 설치” 또는 “홈 화면에 추가”로 설치할 수 있습니다. (설치 요건을 채우면 이 화면에 “앱 설치” 버튼이 나타나요). (브라우저에 따라 앱 설치 대신 홈 화면 바로가기로 추가될 수 있어요)';
+    }
+  }
+  async function promptInstall(){
+    if (deferred) {
+      try {
+        var ev = deferred; deferred = null;
+        ev.prompt();
+        var choice = await ev.userChoice;
+        if (window.__JARVIS_TOAST__) {
+          if (choice && choice.outcome === 'accepted') window.__JARVIS_TOAST__('앱 설치를 시작했어요 — 홈 화면의 “자비스” 아이콘으로 열 수 있습니다', 'ok');
+          else window.__JARVIS_TOAST__('설치를 취소했어요 — 나중에 ⚙ AI 설정에서 다시 설치할 수 있어요', 'warn');
+        }
+      } catch (e) {}
+    }
+    setInstallUI();
+  }
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferred = e;
+    setInstallUI();
+  });
+  window.addEventListener('appinstalled', function(){
+    deferred = null;
+    setInstallUI();
+    if (window.__JARVIS_TOAST__) window.__JARVIS_TOAST__('앱으로 설치되었습니다 — 홈 화면의 자비스 아이콘을 눌러 실행하세요', 'ok');
+  });
+  document.addEventListener('DOMContentLoaded', function(){
+    var mBtn = $('mBtnInstall'), sBtn = $('btnInstallApp');
+    if (mBtn) mBtn.addEventListener('click', promptInstall);
+    if (sBtn) sBtn.addEventListener('click', promptInstall);
+    setInstallUI();
+    // 서비스 워커 등록 — 오프라인 앱 셸 캐시 + PWA 설치 조건 충족
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function(){
+        navigator.serviceWorker.register('./sw.js').then(function(reg){
+          console.log('[HoloDesk] service worker registered:', reg.scope);
+        }).catch(function(err){
+          console.warn('[HoloDesk] service worker registration failed:', err);
+        });
+      });
+    }
+  });
+  window.__JARVIS_INSTALL__ = { setUI: setInstallUI, promptInstall: promptInstall, isStandalone: isStandalone };
+})();
+</script>
+
+<!-- ============================================================
+     Main application (ES module)
+     ============================================================ -->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+/* ============================================================
+   PART 1 — Utilities, renderer, scene, shared materials & logging
+   ============================================================ */
+const $ = function(id){ return document.getElementById(id); };
+const clamp = function(v, a, b){ return Math.min(b, Math.max(a, v)); };
+const lerp = function(a, b, t){ return a + (b - a) * t; };
+const smooth = function(t){ return t * t * (3 - 2 * t); };
+const easeInOut = function(t){ return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const pad2 = function(n){ return String(n).padStart(2, '0'); };
+const nowMs = function(){ return performance.now(); };
+const trunc = function(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const fmtClock = function(d){ return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); };
+
+/* ---------------- Global application state ---------------- */
+const state = {
+  modelKey: 'reactor', modelName: '아크 리액터',
+  holo: true, wire: false, locked: false, autoSpin: true,
+  targetScale: 1, scale: 1,
+  rot: { x: 0, y: 0 }, rotVel: { x: 0, y: 0 },
+  lastManualT: -1e9, dragging: false,
+  // camera / hand tracking
+  camOn: false, camFacing: 'user', handsReady: false, handStatus: 'off', gesture: 'none', gestureLabel: '—', pinchRatio: -1,
+  // voice / AI
+  speechOn: false, speechWanted: false, speaking: false, ttsOn: true,
+  awakeUntil: 0, awaitingCommand: false,
+  scanning: false, scanT: 0, busy: false,
+  aiOnline: null, aiBusy: false, aiResolvedModel: null,
+  merged: false, modelLoadToken: 0
+};
+
+/* ---------------- WebGL renderer ---------------- */
+const glCanvas = $('gl');
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+} catch (err) {
+  if (window.__JARVIS__) window.__JARVIS__.showOffline('이 브라우저/기기에서 WebGL을 시작하지 못했습니다. Chrome·Edge 최신 버전에서 하드웨어 가속을 켜고 다시 시도해 주세요.', '⚠ WebGL을 사용할 수 없습니다');
+  throw err;
+}
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 220);
+camera.position.set(0, 0.15, 6.2);
+
+scene.add(new THREE.AmbientLight(0x5f8fbf, 1.15));
+const keyLight = new THREE.DirectionalLight(0xd6f1ff, 2.3); keyLight.position.set(3, 4, 6); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x4aa8ff, 1.8); rimLight.position.set(-5, -2, -4); scene.add(rimLight);
+const cyanLight = new THREE.PointLight(0x35d6ff, 26, 16, 2); cyanLight.position.set(-3, 1.6, 2.6); scene.add(cyanLight);
+const amberLight = new THREE.PointLight(0xff9a3c, 12, 14, 2); amberLight.position.set(3.2, -1.6, 2.2); scene.add(amberLight);
+
+const modelRoot = new THREE.Group();
+scene.add(modelRoot);
+
+/* ---------------- Stars & holographic workbench rings ---------------- */
+function buildStarfield(){
+  const N = 620;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 17 + Math.random() * 24;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.cos(ph) * 0.72;
+    pos[i * 3 + 2] = -Math.abs(r * Math.sin(ph) * Math.sin(th)) - 5;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0x86e2ff, size: 0.085, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+  const pts = new THREE.Points(geo, mat);
+  pts.userData.noStyle = true;
+  return pts;
+}
+const stars = buildStarfield();
+scene.add(stars);
+
+function buildBench(){
+  const g = new THREE.Group();
+  g.position.y = -1.98;
+  g.rotation.x = -Math.PI / 2;
+  const matLine = new THREE.LineBasicMaterial({ color: 0x3fd8ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+  function ring(r, seg){
+    const pts = [];
+    for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
+    return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matLine);
+  }
+  g.add(ring(2.2, 112));
+  g.add(ring(2.55, 112));
+  g.add(ring(1.75, 84));
+  const tickPos = [];
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2;
+    const r1 = 2.55, r2 = i % 6 === 0 ? 2.82 : 2.67;
+    tickPos.push(Math.cos(a) * r1, Math.sin(a) * r1, 0, Math.cos(a) * r2, Math.sin(a) * r2, 0);
+  }
+  const tickGeo = new THREE.BufferGeometry();
+  tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(tickPos, 3));
+  g.add(new THREE.LineSegments(tickGeo, matLine));
+  const inner = ring(1.92, 84);
+  inner.userData.spin = 0.09;
+  g.add(inner);
+  g.userData.noStyle = true;
+  return g;
+}
+const bench = buildBench();
+scene.add(bench);
+
+/* ---------------- Shared textures & material helpers ---------------- */
+function makeGlowTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.16, 'rgba(190,245,255,0.85)');
+  g.addColorStop(0.42, 'rgba(70,200,255,0.32)');
+  g.addColorStop(1, 'rgba(0,60,120,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const glowTexture = makeGlowTexture();
+
+function makeGlowSprite(color, scale, opacity){
+  const m = new THREE.SpriteMaterial({ map: glowTexture, color: color || 0x4fe6ff, transparent: true, opacity: opacity == null ? 0.55 : opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.scale.setScalar(scale || 3);
+  s.userData.noStyle = true;
+  s.userData.holoOnly = true;
+  return s;
+}
+
+/* Material pair: solid (PBR) + hologram (translucent emissive). */
+function pairMat(o){
+  o = o || {};
+  const solid = new THREE.MeshStandardMaterial({
+    color: o.color == null ? 0xcfe0ee : o.color,
+    metalness: o.metalness == null ? 0.5 : o.metalness,
+    roughness: o.roughness == null ? 0.32 : o.roughness,
+    emissive: o.emissive == null ? 0x000000 : o.emissive,
+    emissiveIntensity: o.emissiveIntensity == null ? 0 : o.emissiveIntensity,
+    flatShading: !!o.flatShading,
+    transparent: !!o.solidTransparent,
+    opacity: o.solidOpacity == null ? 1 : o.solidOpacity,
+    map: o.map || null,
+    side: o.side || THREE.FrontSide,
+    depthWrite: o.solidDepthWrite !== undefined ? o.solidDepthWrite : true
+  });
+  const holo = new THREE.MeshStandardMaterial({
+    color: o.holoColor == null ? 0x0a3552 : o.holoColor,
+    metalness: 0.15,
+    roughness: 0.22,
+    emissive: o.holoEmissive == null ? 0x35e6ff : o.holoEmissive,
+    emissiveIntensity: o.holoIntensity == null ? 1.15 : o.holoIntensity,
+    transparent: true,
+    opacity: o.holoOpacity == null ? 0.55 : o.holoOpacity,
+    flatShading: !!o.flatShading,
+    side: o.side || THREE.DoubleSide,
+    depthWrite: false,
+    map: o.map || null,
+    wireframe: false
+  });
+  if (o.map) { solid.color = new THREE.Color(o.solidColor == null ? 0xffffff : o.solidColor); holo.color = new THREE.Color(0xbfefff); }
+  return { solid: solid, holo: holo };
+}
+
+function addStyled(parent, geo, pair, pos, rot){
+  const mesh = new THREE.Mesh(geo, pair.solid);
+  mesh.userData.matSolid = pair.solid;
+  mesh.userData.matHolo = pair.holo;
+  if (pos) mesh.position.set(pos[0] || 0, pos[1] || 0, pos[2] || 0);
+  if (rot) mesh.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
+  parent.add(mesh);
+  return mesh;
+}
+
+function addEdges(mesh, color, opacity, threshold){
+  const e = new THREE.LineSegments(
+    new THREE.EdgesGeometry(mesh.geometry, threshold == null ? 28 : threshold),
+    new THREE.LineBasicMaterial({ color: color || 0x8df2ff, transparent: true, opacity: opacity == null ? 0.55 : opacity, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  e.userData.noStyle = true;
+  e.userData.holoOnly = true;
+  e.renderOrder = 2;
+  mesh.add(e);
+  return e;
+}
+
+function addCircleLine(parent, radius, color, opacity, seg, inXZ){
+  const pts = []; const n = seg || 96;
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2;
+    if (inXZ) pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    else pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0));
+  }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: color || 0x4fe6ff, transparent: true, opacity: opacity == null ? 0.6 : opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  line.userData.noStyle = true;
+  line.userData.holoOnly = true;
+  parent.add(line);
+  return line;
+}
+
+/* Text label sprite (always faces camera). */
+function makeLabelSprite(main, sub, accent){
+  const c = document.createElement('canvas'); c.width = 640; c.height = 160;
+  const x = c.getContext('2d');
+  const col = accent || '#4fe6ff';
+  x.clearRect(0, 0, 640, 160);
+  const r = 22;
+  x.beginPath();
+  x.moveTo(r + 4, 8); x.lineTo(636 - r, 8); x.quadraticCurveTo(632, 8, 632, 30); x.lineTo(632, 130); x.quadraticCurveTo(632, 152, 610, 152); x.lineTo(30, 152); x.quadraticCurveTo(8, 152, 8, 130); x.lineTo(8, 30); x.quadraticCurveTo(8, 8, r + 4, 8);
+  x.closePath();
+  x.fillStyle = 'rgba(3,18,33,0.82)'; x.fill();
+  x.lineWidth = 3; x.strokeStyle = col; x.stroke();
+  x.fillStyle = col; x.fillRect(22, 26, 6, 108);
+  x.fillStyle = '#eafcff'; x.textBaseline = 'middle';
+  x.font = '700 54px "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif';
+  x.fillText(main, 48, sub ? 66 : 80);
+  if (sub) {
+    x.font = '600 25px "Segoe UI", Arial, sans-serif'; x.fillStyle = '#8fd4ee';
+    x.fillText(sub, 50, 118);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(1.7, 0.425, 1);
+  sp.renderOrder = 6;
+  sp.userData.noStyle = true;
+  return sp;
+}
+
+/* ---------------- Appearance modes ---------------- */
+function activeMode(){
+  return state.wire ? 'wire' : (state.holo ? 'holo' : 'solid');
+}
+function applyAppearance(){
+  const mode = activeMode();
+  modelRoot.traverse(function(o){
+    if (o.isMesh && o.userData && o.userData.matSolid && o.userData.matHolo) {
+      const sMats = Array.isArray(o.userData.matSolid) ? o.userData.matSolid : [o.userData.matSolid];
+      const hMats = Array.isArray(o.userData.matHolo) ? o.userData.matHolo : [o.userData.matHolo];
+      for (let i = 0; i < hMats.length; i++) { if (hMats[i]) hMats[i].wireframe = (mode === 'wire'); }
+      for (let i = 0; i < sMats.length; i++) { if (sMats[i]) sMats[i].wireframe = false; }
+      o.material = (mode === 'solid') ? o.userData.matSolid : o.userData.matHolo;
+    }
+    if (o.userData && o.userData.holoOnly) { o.visible = (mode !== 'solid'); }
+  });
+  if (typeof reflectUI === 'function') reflectUI();
+}
+
+/* Dispose all geometries/materials/textures under a removed model. */
+function disposeObject(root){
+  const mats = new Set();
+  root.traverse(function(o){
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ if (m) mats.add(m); }); }
+    if (o.userData && o.userData.matSolid) { (Array.isArray(o.userData.matSolid) ? o.userData.matSolid : [o.userData.matSolid]).forEach(function(m){ if (m) mats.add(m); }); }
+    if (o.userData && o.userData.matHolo) { (Array.isArray(o.userData.matHolo) ? o.userData.matHolo : [o.userData.matHolo]).forEach(function(m){ if (m) mats.add(m); }); }
+  });
+  mats.forEach(function(m){
+    ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].forEach(function(k){
+      const t = m[k];
+      if (t && t !== glowTexture) { try { t.dispose(); } catch (e) {} }
+    });
+    try { m.dispose(); } catch (e) {}
+  });
+}
+
+/* ---------------- Log, toast & progress banner ---------------- */
+const logItems = [];
+function addLog(text, src){
+  src = src || 'SYS';
+  const d = new Date();
+  logItems.unshift({ time: fmtClock(d), src: src, text: String(text) });
+  if (logItems.length > 30) logItems.pop();
+  const ul = $('voiceLog');
+  if (!ul) return;
+  ul.innerHTML = '';
+  const n = Math.min(logItems.length, 6);
+  for (let i = 0; i < n; i++) {
+    const it = logItems[i];
+    const li = document.createElement('li'); li.className = 'log-item';
+    const t = document.createElement('span'); t.className = 'log-time'; t.textContent = it.time;
+    const b = document.createElement('span'); b.className = 'badge ' + it.src; b.textContent = it.src;
+    const x = document.createElement('span'); x.className = 'log-text'; x.textContent = it.text; x.title = it.text;
+    li.appendChild(t); li.appendChild(b); li.appendChild(x); ul.appendChild(li);
+  }
+}
+function toast(msg, kind){
+  const box = $('toasts');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  while (box.children.length > 4) box.removeChild(box.firstChild);
+  setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 4000);
+}
+window.__JARVIS_TOAST__ = toast;
+function showProgress(label, indeterminate){
+  const b = $('scanBanner');
+  $('scanLabel').textContent = label;
+  b.classList.toggle('indet', !!indeterminate);
+  b.classList.add('show');
+  $('scanBarFill').style.width = indeterminate ? '36%' : '0%';
+}
+function setProgress(frac){ $('scanBarFill').style.width = Math.round(clamp(frac, 0, 1) * 100) + '%'; }
+function hideProgress(){ const b = $('scanBanner'); b.classList.remove('show'); b.classList.remove('indet'); }
+
+/* ---------------- Resize ---------------- */
+function isMobileViewport(){
+  try { return window.matchMedia('(max-width:900px)').matches; } catch (e) { return window.innerWidth <= 900; }
+}
+function updateMobileMetrics(){
+  const root = document.documentElement;
+  const mobile = isMobileViewport();
+  const dock = $('dock'), bar = $('mobileBar');
+  const dh = (mobile && dock) ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+  const th = (mobile && bar) ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+  root.style.setProperty('--m-dock-h', dh + 'px');
+  root.style.setProperty('--m-top-h', th + 'px');
+}
+function onResize(){
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h, false);
+  const aspect = w / h;
+  camera.aspect = aspect;
+  // 세로 화면(폰)에서는 3D 모델이 좌우로 잘리지 않도록 카메라를 살짝 뒤로 물린다
+  camera.position.z = aspect < 0.8 ? 6.2 * Math.min(1.6, Math.max(1, 0.78 / aspect)) : 6.2;
+  camera.updateProjectionMatrix();
+  const hc = $('handCanvas');
+  hc.width = Math.floor(w * dpr);
+  hc.height = Math.floor(h * dpr);
+  updateMobileMetrics();
+}
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', function(){ setTimeout(function(){ onResize(); }, 220); });
+
+/* ============================================================
+   PART 2 — Built-in 3D models, product docking demo, scan FX,
+            image hologram cards & custom model loading
+   ============================================================ */
+let currentModel = null;
+
+function clearCurrentModel(){
+  if (currentModel && currentModel.group) {
+    modelRoot.remove(currentModel.group);
+    disposeObject(currentModel.group);
+  }
+  currentModel = null;
+}
+
+function refreshModelUI(){
+  const btns = document.querySelectorAll('#modelGroup .mbtn');
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    b.classList.toggle('on', b.getAttribute('data-model') === state.modelKey);
+  }
+  const mergeBtn = $('btnMerge');
+  if (!mergeBtn) return;
+  const isCup = !!(currentModel && currentModel.isCup);
+  mergeBtn.disabled = !isCup;
+  const merged = !!(isCup && typeof currentModel.isMerged === 'function' && currentModel.isMerged());
+  mergeBtn.classList.toggle('on', merged);
+  $('btnMergeLabel').textContent = merged ? '분리' : '합치기';
+  mergeBtn.title = isCup ? (merged ? '결합 분리 — 말: 분리' : '컵 + 모래시계 결합 — 말: 합쳐') : '③ 3분 뚜껑컵 모델에서 사용 가능';
+}
+
+function resetView(opts){
+  opts = opts || {};
+  state.rot.x = 0; state.rot.y = 0;
+  state.rotVel.x = 0; state.rotVel.y = 0;
+  state.targetScale = 1; state.locked = false; state.autoSpin = true; state.lastManualT = -1e9; state.dragging = false;
+  if (opts.modes) { state.holo = true; state.wire = false; }
+  if (currentModel && currentModel.isCup && opts.separate !== false) { currentModel.setMerged(false); state.merged = false; }
+  applyAppearance();
+}
+
+/* ------------------------------------------------------------
+   ① ARC REACTOR (hologram)
+   ------------------------------------------------------------ */
+function buildReactor(){
+  const g = new THREE.Group();
+  const metalP = pairMat({ color: 0xd7e2ec, metalness: 0.85, roughness: 0.24, holoColor: 0x0a2e49, holoEmissive: 0x38e2ff, holoIntensity: 1.05, holoOpacity: 0.5 });
+  const darkP = pairMat({ color: 0x3c4a5a, metalness: 0.72, roughness: 0.34, holoColor: 0x072238, holoEmissive: 0x27b8e0, holoIntensity: 0.9, holoOpacity: 0.5 });
+  const glowP = pairMat({ color: 0xd9fbff, emissive: 0x4fe6ff, emissiveIntensity: 2.2, metalness: 0.2, roughness: 0.2, holoColor: 0x1a7ea6, holoEmissive: 0x9af4ff, holoIntensity: 3.2, holoOpacity: 0.88 });
+  const amberP = pairMat({ color: 0xffb454, emissive: 0xff8a1f, emissiveIntensity: 1.0, metalness: 0.4, roughness: 0.3, holoColor: 0x6b3a08, holoEmissive: 0xffb454, holoIntensity: 1.6, holoOpacity: 0.72 });
+
+  const outer = addStyled(g, new THREE.TorusGeometry(1.16, 0.085, 22, 96), metalP);
+  addEdges(outer, 0x9df3ff, 0.32, 30);
+  const midRing = addStyled(g, new THREE.TorusGeometry(0.82, 0.05, 16, 80), darkP);
+  const amberRing = addStyled(g, new THREE.TorusGeometry(1.34, 0.016, 10, 96), amberP);
+
+  const core = addStyled(g, new THREE.SphereGeometry(0.42, 40, 28), glowP);
+  const coreInner = addStyled(g, new THREE.IcosahedronGeometry(0.26, 1), glowP);
+  coreInner.rotation.z = 0.4;
+
+  const coils = new THREE.Group(); g.add(coils);
+  const coilGeo = new THREE.BoxGeometry(0.2, 0.36, 0.14);
+  const capGeo = new THREE.SphereGeometry(0.055, 12, 10);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    const coil = addStyled(coils, coilGeo, darkP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0], [0, 0, a - Math.PI / 2]);
+    addEdges(coil, 0x7fe9ff, 0.3, 40);
+    addStyled(coils, capGeo, glowP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0.12]);
+  }
+
+  const ticks = new THREE.Group(); g.add(ticks);
+  const tickGeo = new THREE.BoxGeometry(0.035, 0.11, 0.03);
+  for (let i = 0; i < 36; i++) {
+    const a = i / 36 * Math.PI * 2;
+    addStyled(ticks, tickGeo, i % 3 === 0 ? amberP : glowP, [Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0], [0, 0, a - Math.PI / 2]);
+  }
+
+  const halo1 = addCircleLine(g, 1.74, 0x6fe8ff, 0.55, 120);
+  const halo2 = addCircleLine(g, 1.92, 0xffb454, 0.35, 120);
+  halo1.position.z = -0.12; halo2.position.z = -0.2;
+  const beam = addCircleLine(g, 1.16, 0xbef7ff, 0.5, 96);
+  beam.position.z = 0.075;
+
+  const glow = makeGlowSprite(0x45dcff, 4.8, 0.55); g.add(glow);
+  const glow2 = makeGlowSprite(0x1d7dff, 2.6, 0.5); g.add(glow2);
+
+  return {
+    group: g,
+    update: function(dt, t){
+      midRing.rotation.z += dt * 0.35;
+      amberRing.rotation.z -= dt * 0.22;
+      coils.rotation.z -= dt * 0.12;
+      ticks.rotation.z += dt * 0.18;
+      coreInner.rotation.y += dt * 1.4;
+      coreInner.rotation.x += dt * 0.8;
+      core.scale.setScalar(1 + Math.sin(t * 3.2) * 0.05);
+      glow.material.opacity = 0.42 + Math.sin(t * 3.2) * 0.1;
+      glow.scale.setScalar(4.6 + Math.sin(t * 3.2) * 0.25);
+      halo1.rotation.z -= dt * 0.25;
+      halo2.rotation.z += dt * 0.18;
+      beam.rotation.z += dt * 0.5;
+    }
+  };
+}
+
+/* ------------------------------------------------------------
+   ② EARTH + ORBIT RINGS (procedural texture)
+   ------------------------------------------------------------ */
+function makeEarthTexture(){
+  const W = 768, H = 384;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const img = x.createImageData(W, H);
+  const d = img.data;
+  function hash2(ix, iy){
+    let h = (ix * 374761393 + iy * 668265263) ^ 0x5bf03635;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h = h ^ (h >>> 16);
+    return ((h >>> 0) % 10000) / 10000;
+  }
+  function noise(x2, y2, per){
+    const x0 = Math.floor(x2), y0 = Math.floor(y2);
+    const fx = x2 - x0, fy = y2 - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const wx0 = ((x0 % per) + per) % per, wx1 = (wx0 + 1) % per;
+    const a = hash2(wx0, y0), b = hash2(wx1, y0), c2 = hash2(wx0, y0 + 1), d2 = hash2(wx1, y0 + 1);
+    return lerp(lerp(a, b, sx), lerp(c2, d2, sx), sy);
+  }
+  function fbm(u, v){
+    let val = 0;
+    for (let o = 0; o < 5; o++) {
+      const f = 1 << o;
+      val += (0.55 / f) * noise(u * 8 * f, v * 4 * f + 0.37, 8 * f);
+    }
+    return val;
+  }
+  let p = 0;
+  for (let j = 0; j < H; j++) {
+    const v = j / H; const lat = (0.5 - v) * Math.PI;
+    for (let i = 0; i < W; i++) {
+      const u = i / W;
+      const s = fbm(u, v);
+      const polar = Math.abs(lat) > 1.24;
+      let r, g2, b;
+      if (polar || s > 0.585) {
+        // land / ice
+        const h = clamp((s - 0.585) / 0.3, 0, 1);
+        const iceMix = clamp((Math.abs(lat) - 1.12) / 0.22, 0, 1);
+        let lr = lerp(38, 96, h), lg = lerp(128, 176, h), lb = lerp(92, 120, h);
+        const dry = Math.max(0, 1 - Math.abs(Math.abs(lat) - 0.42) / 0.16) * 0.55;
+        lr = lerp(lr, 186, dry); lg = lerp(lg, 158, dry); lb = lerp(lb, 104, dry);
+        r = lerp(lr, 214, iceMix); g2 = lerp(lg, 238, iceMix); b = lerp(lb, 248, iceMix);
+      } else {
+        const depth = clamp((s - 0.28) / 0.3, 0, 1);
+        r = lerp(6, 16, depth); g2 = lerp(34, 82, depth); b = lerp(72, 132, depth);
+      }
+      d[p++] = r; d[p++] = g2; d[p++] = b; d[p++] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+function buildEarth(){
+  const g = new THREE.Group();
+  const tex = makeEarthTexture();
+  const earthSolid = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0.08, emissive: 0x0a2740, emissiveMap: tex, emissiveIntensity: 0.38 });
+  const earthHolo = new THREE.MeshStandardMaterial({ map: tex, color: 0xbfefff, roughness: 0.4, metalness: 0.1, emissive: 0x2ad4ff, emissiveMap: tex, emissiveIntensity: 0.95, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1.26, 64, 48), earthSolid);
+  earth.userData.matSolid = earthSolid; earth.userData.matHolo = earthHolo;
+  g.add(earth);
+
+  const grid = new THREE.Mesh(
+    new THREE.SphereGeometry(1.268, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0x8ff3ff, wireframe: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  grid.userData.noStyle = true; grid.userData.holoOnly = true;
+  earth.add(grid);
+
+  const atmoMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x4fe6ff) }, uPower: { value: 2.5 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uPower; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uPower); gl_FragColor = vec4(uColor * f, f); }',
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide
+  });
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.46, 48, 32), atmoMat);
+  atmo.userData.noStyle = true;
+  g.add(atmo);
+
+  const orbitDefs = [
+    { r: 1.86, tx: 1.15, tz: 0.25, sp: 0.55, sat: 0.075, col: 0x5fe8ff, phase: 0.0 },
+    { r: 2.2, tx: 1.38, tz: -0.55, sp: -0.4, sat: 0.06, col: 0xffb454, phase: 2.1 },
+    { r: 2.52, tx: 0.95, tz: 0.95, sp: 0.28, sat: 0.1, col: 0xb98bff, phase: 4.0 }
+  ];
+  const orbits = [];
+  orbitDefs.forEach(function(o){
+    const wrap = new THREE.Group();
+    wrap.rotation.x = o.tx; wrap.rotation.z = o.tz;
+    g.add(wrap);
+    const ringLine = addCircleLine(wrap, o.r, o.col, 0.55, 128, true);
+    ringLine.userData.holoOnly = false; // orbit ring is part of the model in every mode
+    const pivot = new THREE.Group(); wrap.add(pivot);
+    const satP = pairMat({ color: o.col, metalness: 0.3, roughness: 0.25, emissive: o.col, emissiveIntensity: 1.5, holoColor: 0x08283e, holoEmissive: o.col, holoIntensity: 2.4, holoOpacity: 0.85 });
+    const sat = addStyled(pivot, new THREE.SphereGeometry(o.sat, 16, 12), satP);
+    sat.position.x = o.r;
+    orbits.push({ wrap: wrap, pivot: pivot, speed: o.sp, phase: o.phase, ring: ringLine });
+  });
+
+  return {
+    group: g,
+    update: function(dt, t){
+      earth.rotation.y += dt * 0.14;
+      atmo.scale.setScalar(1 + Math.sin(t * 1.6) * 0.012);
+      for (let i = 0; i < orbits.length; i++) {
+        const o = orbits[i];
+        o.pivot.rotation.y = t * o.speed + o.phase;
+        o.ring.material.opacity = 0.48 + Math.sin(t * 1.4 + i) * 0.12;
+      }
+    }
+  };
+}
+
+/* ------------------------------------------------------------
+   ③ CUP NOODLE + HOURGLASS → '3-MIN LID CUP' DOCKING DEMO
+   ------------------------------------------------------------ */
+function makeCupBandTexture(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d');
+  const grd = x.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0, '#fbf1dc'); grd.addColorStop(0.7, '#f3e4c6'); grd.addColorStop(1, '#e6d3b0');
+  x.fillStyle = grd; x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = '#d8342a'; x.fillRect(0, 0, 1024, 70); x.fillRect(0, 442, 1024, 70);
+  x.strokeStyle = 'rgba(216,52,42,.55)'; x.lineWidth = 6;
+  x.beginPath();
+  for (let i = 0; i <= 1024; i += 8) { const y = 112 + Math.sin(i * 0.02) * 7; if (i === 0) x.moveTo(i, y); else x.lineTo(i, y); }
+  x.stroke();
+  x.beginPath();
+  for (let i = 0; i <= 1024; i += 8) { const y = 405 - Math.sin(i * 0.02) * 7; if (i === 0) x.moveTo(i, y); else x.lineTo(i, y); }
+  x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#1a2a3a'; x.font = '900 94px "Malgun Gothic", "Noto Sans KR", sans-serif';
+  x.fillText('3분 뚜껑컵', 512, 215);
+  x.fillStyle = '#d8342a'; x.font = '800 50px "Segoe UI", Arial, sans-serif';
+  x.fillText('3-MIN LID CUP', 512, 308);
+  x.fillStyle = '#1a2a3a'; x.font = '600 28px "Malgun Gothic", sans-serif';
+  x.fillText('컵라면 × 모래시계 결합 프로토타입', 512, 376);
+  x.strokeStyle = 'rgba(26,42,58,.25)'; x.lineWidth = 4;
+  for (let k = 0; k < 2; k++) { x.beginPath(); x.arc(k === 0 ? 62 : 962, 256, 58, 0, Math.PI * 2); x.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+function buildCupHourglass(){
+  const g = new THREE.Group();
+  const creamP = pairMat({ color: 0xf4e9d4, metalness: 0.05, roughness: 0.55, holoColor: 0x113f58, holoEmissive: 0x4fe6ff, holoIntensity: 0.95, holoOpacity: 0.5 });
+  const redP = pairMat({ color: 0xd8342a, metalness: 0.25, roughness: 0.4, emissive: 0x5a0f0a, emissiveIntensity: 0.35, holoColor: 0x5a1410, holoEmissive: 0xff6b5c, holoIntensity: 1.2, holoOpacity: 0.6 });
+  const metalP = pairMat({ color: 0xbfd0de, metalness: 0.85, roughness: 0.25, holoColor: 0x0a3550, holoEmissive: 0x55e6ff, holoIntensity: 1.1, holoOpacity: 0.55 });
+  const amberP = pairMat({ color: 0xffb454, metalness: 0.35, roughness: 0.35, emissive: 0xff8a1f, emissiveIntensity: 0.8, holoColor: 0x7a4508, holoEmissive: 0xffc266, holoIntensity: 1.6, holoOpacity: 0.72 });
+  const glassP = pairMat({ color: 0xcdf3ff, metalness: 0.1, roughness: 0.06, solidTransparent: true, solidOpacity: 0.34, solidDepthWrite: false, holoColor: 0x2f8fb5, holoEmissive: 0x8ff3ff, holoIntensity: 1.3, holoOpacity: 0.3, side: THREE.DoubleSide });
+
+  /* ---- Part A: cup noodle ---- */
+  const cup = new THREE.Group(); g.add(cup);
+  const body = addStyled(cup, new THREE.CylinderGeometry(0.78, 0.58, 1.35, 56, 1, false), creamP);
+  addEdges(body, 0x8ff3ff, 0.18, 45);
+  addStyled(cup, new THREE.TorusGeometry(0.78, 0.042, 12, 64), creamP, [0, 0.675, 0], [Math.PI / 2, 0, 0]);
+  addStyled(cup, new THREE.TorusGeometry(0.585, 0.03, 10, 56), metalP, [0, -0.675, 0], [Math.PI / 2, 0, 0]);
+
+  const bandTex = makeCupBandTexture();
+  const bandSolid = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.55, metalness: 0.05 });
+  const bandHolo = new THREE.MeshStandardMaterial({ map: bandTex, color: 0xbfefff, emissive: 0x35d8ff, emissiveMap: bandTex, emissiveIntensity: 0.8, transparent: true, opacity: 0.74, depthWrite: false, side: THREE.DoubleSide });
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.742, 0.666, 0.52, 40, 1, true, -0.62, 1.24), bandSolid);
+  band.position.y = 0.04;
+  band.userData.matSolid = bandSolid; band.userData.matHolo = bandHolo;
+  cup.add(band);
+
+  const lid = addStyled(cup, new THREE.CylinderGeometry(0.835, 0.835, 0.055, 56), creamP, [0, 0.725, 0]);
+  addEdges(lid, 0x8ff3ff, 0.2, 40);
+  addStyled(cup, new THREE.TorusGeometry(0.835, 0.022, 8, 72), redP, [0, 0.725, 0], [Math.PI / 2, 0, 0]);
+  addStyled(cup, new THREE.BoxGeometry(0.26, 0.03, 0.14), redP, [0.58, 0.762, 0.1], [0, 0.3, 0]);
+  const dockRing = addStyled(cup, new THREE.TorusGeometry(0.5, 0.022, 8, 56), amberP, [0, 0.757, 0], [Math.PI / 2, 0, 0]);
+  const dockRing2 = addStyled(cup, new THREE.TorusGeometry(0.4, 0.012, 8, 48), metalP, [0, 0.76, 0], [Math.PI / 2, 0, 0]);
+
+  const lblCup = makeLabelSprite('A. 컵라면', 'CUP NOODLE · PART 01');
+  lblCup.position.set(0, -0.98, 0.25); lblCup.scale.set(1.75, 0.4375, 1);
+  cup.add(lblCup);
+
+  /* ---- Part B: 3-minute hourglass module ---- */
+  const timer = new THREE.Group(); g.add(timer);
+  addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, 0.46, 0]);
+  addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, -0.46, 0]);
+  addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, 0.46, 0], [Math.PI / 2, 0, 0]);
+  addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, -0.46, 0], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 3; i++) {
+    const a = i / 3 * Math.PI * 2 + Math.PI / 6;
+    addStyled(timer, new THREE.CylinderGeometry(0.032, 0.032, 0.86, 10), metalP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]);
+  }
+  const topCone = addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, 0.2, 0], [0, 0, Math.PI]);
+  const botCone = addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, -0.2, 0]);
+  addEdges(topCone, 0xaef6ff, 0.4, 60);
+  addEdges(botCone, 0xaef6ff, 0.4, 60);
+
+  const sandTop = addStyled(timer, new THREE.ConeGeometry(0.24, 0.2, 24), amberP, [0, 0.245, 0], [0, 0, Math.PI]);
+  const sandBot = addStyled(timer, new THREE.ConeGeometry(0.2, 0.19, 24), amberP, [0, -0.29, 0]);
+  const stream = addStyled(timer, new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), amberP, [0, 0, 0]);
+  const sandGlow = makeGlowSprite(0xffb454, 1.25, 0.35); sandGlow.position.y = -0.22; timer.add(sandGlow);
+
+  const lblTimer = makeLabelSprite('B. 3분 모래시계', 'HOURGLASS MODULE · PART 02', '#ffb454');
+  lblTimer.position.set(0, 0.74, 0.25); lblTimer.scale.set(1.95, 0.4875, 1);
+  timer.add(lblTimer);
+
+  const lblMerged = makeLabelSprite('3분 뚜껑컵 · 결합 완료', 'DOCKED PROTOTYPE', '#55f2b0');
+  lblMerged.position.set(0, 1.58, 0.1); lblMerged.scale.set(2.4, 0.6, 1); lblMerged.visible = false;
+  lblMerged.material.opacity = 0;
+  g.add(lblMerged);
+
+  /* dashed docking guide line */
+  const guideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.78, 0), new THREE.Vector3(0, 1, 0)]);
+  const guideMat = new THREE.LineDashedMaterial({ color: 0x6fe8ff, dashSize: 0.085, gapSize: 0.06, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+  const guide = new THREE.Line(guideGeo, guideMat);
+  guide.userData.noStyle = true;
+  g.add(guide);
+
+  /* animation state: t = 0 separated → 1 docked */
+  let t = 0, target = 0, flash = 0, lastDrawnT = -1, reachedDocked = false;
+
+  const ctrl = {
+    isCup: true,
+    group: g,
+    isMerged: function(){ return target === 1; },
+    setMerged: function(on){ target = on ? 1 : 0; },
+    onDocked: null,
+    update: function(dt, time){
+      if (t !== target) {
+        const dir = target > t ? 1 : -1;
+        t = clamp(t + dir * dt / 1.25, 0, 1);
+      }
+      if (t !== lastDrawnT) {
+        lastDrawnT = t;
+        const e = easeInOut(t);
+        cup.position.y = lerp(-0.62, -0.44, e);
+        timer.position.x = lerp(0.26, 0, e);
+        timer.position.y = lerp(1.42, 0.80, e);
+        timer.rotation.y = lerp(Math.PI * 0.8, 0, e);
+        timer.rotation.z = lerp(0.1, 0, e);
+
+        const cTop = cup.position.y + 0.78, tBot = timer.position.y - 0.495;
+        const gp = guideGeo.attributes.position;
+        gp.setXYZ(0, 0, cTop, 0); gp.setXYZ(1, timer.position.x, tBot, 0);
+        gp.needsUpdate = true;
+        guideGeo.computeBoundingSphere();
+        guide.computeLineDistances();
+        guide.visible = e < 0.97;
+        guideMat.opacity = 0.75 * (1 - e);
+
+        lblCup.material.opacity = clamp(1 - e * 1.5, 0, 1); lblCup.visible = lblCup.material.opacity > 0.02;
+        lblTimer.material.opacity = clamp(1 - e * 1.5, 0, 1); lblTimer.visible = lblTimer.material.opacity > 0.02;
+        lblMerged.material.opacity = clamp((e - 0.72) / 0.28, 0, 1); lblMerged.visible = lblMerged.material.opacity > 0.02;
+
+        if (t >= 1 && !reachedDocked) { reachedDocked = true; flash = 1; if (typeof ctrl.onDocked === 'function') ctrl.onDocked(true); }
+        if (t <= 0 && reachedDocked) { reachedDocked = false; if (typeof ctrl.onDocked === 'function') ctrl.onDocked(false); }
+      }
+
+      const pulse = 0.5 + Math.sin(time * 9) * 0.35;
+      stream.scale.x = 0.8 + pulse * 0.6; stream.scale.z = 0.8 + pulse * 0.6;
+      sandTop.scale.setScalar(1 + Math.sin(time * 2.2) * 0.012);
+      flash = Math.max(0, flash - dt * 1.5);
+      const ringScale = 1 + Math.sin(time * 3.5) * 0.03 + flash * 0.4;
+      dockRing.scale.setScalar(ringScale);
+      dockRing2.scale.setScalar(1 + Math.sin(time * 3.5 + 1) * 0.04 + flash * 0.26);
+      sandGlow.material.opacity = 0.25 + pulse * 0.15;
+      lblMerged.position.y = 1.58 + Math.sin(time * 1.8) * 0.015;
+    }
+  };
+  return ctrl;
+}
+
+/* ------------------------------------------------------------
+   ④ FREEFORM POLYHEDRAL CRYSTAL
+   ------------------------------------------------------------ */
+function buildCrystal(){
+  const g = new THREE.Group();
+  const crystalP = pairMat({ color: 0x8fd8ff, metalness: 0.25, roughness: 0.08, solidTransparent: true, solidOpacity: 0.9, emissive: 0x1e7fb5, emissiveIntensity: 0.55, flatShading: true, holoColor: 0x0d3a5a, holoEmissive: 0x4fe6ff, holoIntensity: 1.35, holoOpacity: 0.5 });
+  const coreP = pairMat({ color: 0xe8fdff, emissive: 0x66eeff, emissiveIntensity: 2.4, metalness: 0.2, roughness: 0.15, holoColor: 0x1a7ea6, holoEmissive: 0xaef6ff, holoIntensity: 3.2, holoOpacity: 0.88, flatShading: true });
+  const violetP = pairMat({ color: 0xb98bff, metalness: 0.4, roughness: 0.2, emissive: 0x6a3fd6, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x3a1f6b, holoEmissive: 0xc9a6ff, holoIntensity: 1.4, holoOpacity: 0.6 });
+  const cyanP = pairMat({ color: 0x6fe4ff, metalness: 0.4, roughness: 0.18, emissive: 0x1f9fd6, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x0c4566, holoEmissive: 0x6feaff, holoIntensity: 1.5, holoOpacity: 0.58 });
+  const amberP = pairMat({ color: 0xffb454, metalness: 0.4, roughness: 0.25, emissive: 0xd97410, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x6b3a08, holoEmissive: 0xffc266, holoIntensity: 1.5, holoOpacity: 0.62 });
+
+  const main = addStyled(g, new THREE.IcosahedronGeometry(1.08, 0), crystalP);
+  addEdges(main, 0xaef6ff, 0.85, 1);
+  const core = addStyled(g, new THREE.OctahedronGeometry(0.52, 0), coreP);
+  addEdges(core, 0xffffff, 0.5, 1);
+
+  const cageGeo = new THREE.EdgesGeometry(new THREE.DodecahedronGeometry(1.46, 0));
+  const cage = new THREE.LineSegments(cageGeo, new THREE.LineBasicMaterial({ color: 0xb98bff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  cage.userData.noStyle = true; cage.userData.holoOnly = true;
+  g.add(cage);
+
+  const shards = new THREE.Group(); g.add(shards);
+  const shardDefs = [
+    { a: 0.2, r: 1.72, y: 0.55, s: 0.15, m: cyanP }, { a: 0.9, r: 1.95, y: -0.35, s: 0.17, m: violetP },
+    { a: 1.65, r: 1.65, y: 0.82, s: 0.12, m: amberP }, { a: 2.35, r: 1.9, y: -0.6, s: 0.16, m: cyanP },
+    { a: 3.1, r: 1.75, y: 0.25, s: 0.18, m: violetP }, { a: 3.8, r: 2.0, y: -0.18, s: 0.13, m: cyanP },
+    { a: 4.5, r: 1.68, y: 0.7, s: 0.16, m: amberP }, { a: 5.2, r: 1.92, y: -0.5, s: 0.14, m: violetP },
+    { a: 5.75, r: 1.76, y: 0.1, s: 0.12, m: cyanP }
+  ];
+  const shardMeshes = [];
+  shardDefs.forEach(function(sd, i){
+    const m = addStyled(shards, new THREE.OctahedronGeometry(sd.s, 0), sd.m, [Math.cos(sd.a) * sd.r, sd.y, Math.sin(sd.a) * sd.r]);
+    m.scale.set(0.8, 1.9 + (i % 3) * 0.35, 0.8);
+    m.rotation.set(sd.a, sd.a * 0.7, sd.a * 0.3);
+    addEdges(m, 0xdff8ff, 0.45, 1);
+    m.userData.spinX = 0.4 + (i % 4) * 0.18;
+    m.userData.spinY = 0.3 + (i % 3) * 0.22;
+    m.userData.baseY = sd.y;
+    m.userData.phase = i * 0.8;
+    shardMeshes.push(m);
+  });
+
+  const ringA = addCircleLine(g, 1.95, 0x6fe8ff, 0.42, 128); ringA.userData.holoOnly = false; ringA.rotation.x = 1.15; ringA.rotation.z = 0.2;
+  const ringB = addCircleLine(g, 2.2, 0xb98bff, 0.32, 128); ringB.userData.holoOnly = false; ringB.rotation.x = 1.4; ringB.rotation.z = -0.5;
+
+  const glow = makeGlowSprite(0x4fd8ff, 4.4, 0.42); g.add(glow);
+
+  return {
+    group: g,
+    update: function(dt, t){
+      main.rotation.y += dt * 0.26; main.rotation.x += dt * 0.1;
+      core.rotation.y -= dt * 0.95; core.rotation.x += dt * 0.5;
+      core.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
+      shards.rotation.y -= dt * 0.32;
+      for (let i = 0; i < shardMeshes.length; i++) {
+        const m = shardMeshes[i];
+        m.rotation.x += dt * m.userData.spinX; m.rotation.y += dt * m.userData.spinY;
+        m.position.y = m.userData.baseY + Math.sin(t * 1.6 + m.userData.phase) * 0.1;
+      }
+      cage.rotation.y += dt * 0.16; cage.rotation.x -= dt * 0.08;
+      ringA.rotation.y += dt * 0.22; ringB.rotation.y -= dt * 0.16;
+      glow.material.opacity = 0.34 + Math.sin(t * 2.4) * 0.08;
+    }
+  };
+}
+
+const MODEL_DEFS = {
+  reactor: { key: 'reactor', name: '아크 리액터', sub: 'ARC REACTOR · HOLOGRAM', build: buildReactor },
+  earth: { key: 'earth', name: '지구 궤도', sub: 'EARTH ORBIT', build: buildEarth },
+  cup: { key: 'cup', name: '3분 뚜껑컵', sub: 'CUP + HOURGLASS PROTOTYPE', build: buildCupHourglass },
+  crystal: { key: 'crystal', name: '다면체 크리스탈', sub: 'FREEFORM CRYSTAL', build: buildCrystal }
+};
+const MODEL_KEYS = ['reactor', 'earth', 'cup', 'crystal'];
+
+function selectModel(key, opts){
+  opts = opts || {};
+  const def = MODEL_DEFS[key];
+  if (!def) return false;
+  let built;
+  try {
+    built = def.build();
+  } catch (err) {
+    console.error('[HoloDesk] model build failed:', key, err);
+    toast('모델 생성 중 오류가 발생했습니다', 'err');
+    return false;
+  }
+  clearCurrentModel();
+  modelRoot.add(built.group);
+  built.key = def.key; built.name = def.name; built.sub = def.sub;
+  if (built.isCup) {
+    built.onDocked = function(docked){
+      state.merged = docked;
+      refreshModelUI();
+      if (docked) { toast('결합 완료 — 3분 뚜껑컵 프로토타입', 'ok'); addLog('결합 완료 — 컵라면 × 모래시계 도킹 성공', 'SYS'); }
+      else { addLog('파츠 분리 완료', 'SYS'); }
+    };
+  }
+  currentModel = built;
+  state.modelKey = def.key; state.modelName = def.name; state.merged = false;
+  if (!opts.keepView) resetView({ modes: false, separate: false });
+  applyAppearance();
+  refreshModelUI();
+  return true;
+}
+
+function switchModel(key, src){
+  if (!selectModel(key)) return false;
+  addLog('모델 전환 → ' + MODEL_DEFS[key].name, src || 'UI');
+  return true;
+}
+
+function setMergedCmd(on, src){
+  src = src || 'UI';
+  if (!currentModel || !currentModel.isCup) {
+    if (on) {
+      selectModel('cup');
+      addLog('③ 3분 뚜껑컵 프로토타입으로 전환 → 결합 데모 준비', src === 'VOICE' ? 'VOICE' : src);
+    } else {
+      addLog('분리할 결합 파츠가 없습니다 — ③ 3분 뚜껑컵을 선택하세요', src);
+      return false;
+    }
+  }
+  const cup = currentModel;
+  const was = cup.isMerged();
+  if (was === on) {
+    addLog(on ? '이미 결합된 상태입니다' : '이미 분리된 상태입니다', src);
+    refreshModelUI();
+    return false;
+  }
+  cup.setMerged(on);
+  state.merged = on;
+  refreshModelUI();
+  if (on) addLog('컵라면 × 3분 모래시계 → 결합 도킹 시작', src);
+  else addLog('결합 해제 → 두 파츠 분리', src);
+  return true;
+}
+
+/* ------------------------------------------------------------
+   Scan sweep FX
+   ------------------------------------------------------------ */
+const scanFx = (function(){
+  const grp = new THREE.Group(); grp.visible = false; scene.add(grp);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x6fe6ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.018, 8, 128), mat); ring1.rotation.x = Math.PI / 2; grp.add(ring1);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.01, 8, 96), mat); ring2.rotation.x = Math.PI / 2; grp.add(ring2);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x35d0ff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const disc = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.08, 96), glowMat); disc.rotation.x = -Math.PI / 2; grp.add(disc);
+  const sheet = new THREE.Mesh(new THREE.CircleGeometry(1.94, 64), glowMat); sheet.rotation.x = -Math.PI / 2; grp.add(sheet);
+  return { grp: grp, mat: mat, glowMat: glowMat };
+})();
+
+function startScan(src){
+  if (state.scanning) return;
+  state.scanning = true; state.scanT = 0;
+  scanFx.grp.visible = true;
+  scanFx.grp.position.y = -2.2;
+  showProgress('스캔 중… ' + state.modelName, false);
+  addLog('스캔 시작 — ' + state.modelName, src === 'VOICE' ? 'VOICE' : (src || 'UI'));
+}
+
+/* ------------------------------------------------------------
+   Image → hologram scan card (flood-fill background removal)
+   ------------------------------------------------------------ */
+function removeBackgroundFlood(imgData, W, H){
+  const d = imgData.data;
+  const n = W * H;
+  // existing transparency check (PNG with alpha)
+  let transBorder = 0, borderTotal = 0;
+  for (let x = 0; x < W; x += 4) { for (let k = 0; k < 2; k++) { const y = k === 0 ? 0 : H - 1; const i = (y * W + x) * 4; borderTotal++; if (d[i + 3] < 24) transBorder++; } }
+  for (let y = 0; y < H; y += 4) { for (let k = 0; k < 2; k++) { const x = k === 0 ? 0 : W - 1; const i = (y * W + x) * 4; borderTotal++; if (d[i + 3] < 24) transBorder++; } }
+  const pngAlpha = borderTotal > 0 && (transBorder / borderTotal) > 0.35;
+
+  // average background colour from border
+  let sr = 0, sg = 0, sb = 0, cnt = 0;
+  for (let x = 0; x < W; x += 2) { for (let k = 0; k < 2; k++) { const y = k === 0 ? 0 : H - 1; const i = (y * W + x) * 4; if (d[i + 3] < 24) continue; sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; cnt++; } }
+  for (let y = 0; y < H; y += 2) { for (let k = 0; k < 2; k++) { const x = k === 0 ? 0 : W - 1; const i = (y * W + x) * 4; if (d[i + 3] < 24) continue; sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; cnt++; } }
+  if (cnt === 0) return { removed: false, removedFrac: 0, pngAlpha: pngAlpha };
+  const br = sr / cnt, bg = sg / cnt, bb = sb / cnt;
+
+  let varSum = 0, vc = 0;
+  for (let x = 0; x < W; x += 4) { for (let k = 0; k < 2; k++) { const y = k === 0 ? 0 : H - 1; const i = (y * W + x) * 4; if (d[i + 3] < 24) continue; const dr = d[i] - br, dg = d[i + 1] - bg, db = d[i + 2] - bb; varSum += dr * dr + dg * dg + db * db; vc++; } }
+  const tol = clamp(46 + Math.sqrt(vc ? varSum / vc : 0) * 0.95, 46, 96);
+  const tol2 = tol * tol;
+
+  const mask = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let qh = 0, qt = 0, bgCount = 0;
+  function tryPush(idx){
+    if (mask[idx]) return;
+    const i = idx * 4;
+    if (d[i + 3] < 24) return;
+    const dr = d[i] - br, dg = d[i + 1] - bg, db = d[i + 2] - bb;
+    if (dr * dr + dg * dg + db * db < tol2) { mask[idx] = 1; queue[qt++] = idx; bgCount++; }
+  }
+  for (let x = 0; x < W; x++) { tryPush(x); tryPush((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { tryPush(y * W); tryPush(y * W + W - 1); }
+  while (qh < qt) {
+    const idx = queue[qh++];
+    const px = idx % W, py = (idx / W) | 0;
+    if (px > 0) tryPush(idx - 1);
+    if (px < W - 1) tryPush(idx + 1);
+    if (py > 0) tryPush(idx - W);
+    if (py < H - 1) tryPush(idx + W);
+  }
+  const frac = bgCount / n;
+  if (pngAlpha || frac < 0.015 || frac > 0.96) return { removed: false, removedFrac: frac, pngAlpha: pngAlpha };
+
+  const feather = new Uint8Array(n);
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const idx = y * W + x;
+      if (mask[idx]) continue;
+      if (mask[idx - 1] || mask[idx + 1] || mask[idx - W] || mask[idx + W]) feather[idx] = 1;
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (mask[i]) d[i * 4 + 3] = 0;
+    else if (feather[i]) d[i * 4 + 3] = Math.min(d[i * 4 + 3], 135);
+  }
+  return { removed: true, removedFrac: frac, pngAlpha: pngAlpha };
+}
+
+function createHoloCardFromImage(img, fileName){
+  const maxDim = 760;
+  const sc = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+  const W = Math.max(2, Math.round(img.naturalWidth * sc));
+  const H = Math.max(2, Math.round(img.naturalHeight * sc));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, W, H);
+  let info = { removed: false, removedFrac: 0, pngAlpha: false };
+  try {
+    const imgData = x.getImageData(0, 0, W, H);
+    info = removeBackgroundFlood(imgData, W, H);
+    x.putImageData(imgData, 0, 0);
+  } catch (err) { console.warn('[HoloDesk] background removal skipped', err); }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const g = new THREE.Group();
+  const aspect = W / H;
+  let height = 2.25, width = height * aspect;
+  if (width > 3.6) { width = 3.6; height = width / aspect; }
+  if (height > 2.6) { height = 2.6; width = height * aspect; }
+  const planeGeo = new THREE.PlaneGeometry(width, height);
+
+  const frontMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const front = new THREE.Mesh(planeGeo, frontMat);
+  front.userData.noStyle = true;
+  g.add(front);
+
+  // holographic depth slices behind the image
+  const ghostMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, color: 0x66ddff, toneMapped: false });
+  for (let i = 1; i <= 3; i++) {
+    const m = new THREE.Mesh(planeGeo, ghostMat);
+    m.position.z = -0.055 * i;
+    m.scale.setScalar(1 + i * 0.008);
+    m.userData.noStyle = true;
+    g.add(m);
+  }
+
+  const frame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(width + 0.18, height + 0.18)),
+    new THREE.LineBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  frame.position.z = 0.012; frame.userData.noStyle = true; frame.userData.holoOnly = true;
+  g.add(frame);
+
+  // corner brackets
+  const brMat = new THREE.MeshBasicMaterial({ color: 0x9ff4ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const bLen = Math.min(width, height) * 0.14 + 0.1, bTh = 0.028;
+  const hw = width / 2 + 0.12, hh = height / 2 + 0.12;
+  const corners = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+  corners.forEach(function(cn){
+    const cx = cn[0] * hw, cy = cn[1] * hh;
+    const hBar = new THREE.Mesh(new THREE.PlaneGeometry(bLen, bTh), brMat); hBar.position.set(cx - cn[0] * bLen / 2, cy, 0.02); hBar.userData.noStyle = true; hBar.userData.holoOnly = true; g.add(hBar);
+    const vBar = new THREE.Mesh(new THREE.PlaneGeometry(bTh, bLen), brMat); vBar.position.set(cx, cy - cn[1] * bLen / 2, 0.02); vBar.userData.noStyle = true; vBar.userData.holoOnly = true; g.add(vBar);
+  });
+
+  // moving scan line
+  const scanMat = new THREE.MeshBasicMaterial({ color: 0x8ff3ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const scanLine = new THREE.Mesh(new THREE.PlaneGeometry(width * 1.02, 0.022), scanMat); scanLine.position.z = 0.03; scanLine.userData.noStyle = true; scanLine.userData.holoOnly = true; g.add(scanLine);
+  const scanGlow = new THREE.Mesh(new THREE.PlaneGeometry(width * 1.02, 0.11), new THREE.MeshBasicMaterial({ color: 0x35d0ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); scanGlow.position.z = 0.028; scanGlow.userData.noStyle = true; scanGlow.userData.holoOnly = true; g.add(scanGlow);
+
+  // hover pedestal rings
+  const baseRingMat = new THREE.MeshBasicMaterial({ color: 0x4fe6ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const baseRing = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.7, width * 0.34), 0.014, 8, 96), baseRingMat);
+  baseRing.rotation.x = Math.PI / 2; baseRing.position.y = -height / 2 - 0.32; baseRing.userData.noStyle = true; baseRing.userData.holoOnly = true; g.add(baseRing);
+  const baseRing2 = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.7, width * 0.34) * 1.22, 0.008, 8, 96), baseRingMat.clone());
+  baseRing2.material.opacity = 0.32; baseRing2.rotation.x = Math.PI / 2; baseRing2.position.y = -height / 2 - 0.34; baseRing2.userData.noStyle = true; baseRing2.userData.holoOnly = true; g.add(baseRing2);
+
+  const cardName = fileName ? fileName.replace(/\.[^.]+$/, '') : '이미지';
+  const bgNote = info.removed ? ('BG 제거 ' + Math.round(info.removedFrac * 100) + '%') : (info.pngAlpha ? 'PNG 투명 배경' : '원본 배경');
+  return {
+    key: 'card',
+    name: '홀로그램 카드 · ' + trunc(cardName, 18),
+    sub: 'IMAGE → HOLOGRAM PANEL · ' + bgNote,
+    group: g,
+    update: function(dt, t){
+      const u = (t * 0.45) % 2;
+      const k = u < 1 ? u : 2 - u;
+      const yy = (0.5 - k) * (height + 0.08);
+      scanLine.position.y = yy; scanGlow.position.y = yy;
+      baseRing.rotation.z += dt * 0.4;
+      baseRing2.rotation.z -= dt * 0.25;
+    }
+  };
+}
+
+function loadImageAsCard(file){
+  if (!file) return;
+  if (!(/^image\//.test(file.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name))) { toast('이미지 파일이 아닙니다', 'warn'); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = function(){
+    try {
+      const def = createHoloCardFromImage(img, file.name);
+      clearCurrentModel();
+      modelRoot.add(def.group);
+      currentModel = def;
+      state.modelKey = 'card'; state.modelName = def.name; state.merged = false;
+      resetView({ modes: false, separate: false });
+      applyAppearance();
+      refreshModelUI();
+      addLog('이미지 → 홀로그램 카드 생성: ' + file.name, 'SYS');
+      toast('홀로그램 카드가 생성되었습니다 — 손이나 마우스로 돌려 보세요', 'ok');
+      startScan('SYS');
+    } catch (err) {
+      console.error(err);
+      toast('이미지 처리 중 오류가 발생했습니다', 'err');
+    }
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast('이미지를 열 수 없습니다', 'err'); };
+  img.src = url;
+}
+
+/* ------------------------------------------------------------
+   User 3D model loading (.glb / .gltf / .obj)
+   ------------------------------------------------------------ */
+function makeHoloClone(m){
+  const h = m.clone();
+  h.transparent = true;
+  h.opacity = Math.min(m.opacity !== undefined ? m.opacity : 1, 0.62);
+  h.depthWrite = false;
+  if (h.side !== undefined) h.side = THREE.DoubleSide;
+  if (h.emissive) { h.emissive = new THREE.Color(0x2fd8ff); h.emissiveIntensity = Math.max(h.emissiveIntensity || 0, 0.85); }
+  else if (h.color) { h.color = new THREE.Color(0x8fe8ff); }
+  if (h.roughness !== undefined) h.roughness = Math.min(h.roughness, 0.4);
+  if (h.metalness !== undefined) h.metalness = Math.min(h.metalness, 0.2);
+  h.wireframe = false;
+  return h;
+}
+
+function normalizeAndStyleLoaded(root, name){
+  const toRemove = [];
+  root.traverse(function(o){ if (o.isLight || o.isCamera) toRemove.push(o); });
+  toRemove.forEach(function(o){ if (o.parent) o.parent.remove(o); });
+  let meshCount = 0;
+  root.traverse(function(o){
+    if (!o.isMesh) return;
+    meshCount++;
+    const isArr = Array.isArray(o.material);
+    const mats = isArr ? o.material : [o.material];
+    const solidArr = [], holoArr = [];
+    mats.forEach(function(m){
+      if (!m) { solidArr.push(m); holoArr.push(m); return; }
+      if (m.map && m.map.isTexture) m.map.colorSpace = THREE.SRGBColorSpace;
+      solidArr.push(m);
+      holoArr.push(makeHoloClone(m));
+    });
+    o.userData.matSolid = isArr ? solidArr : solidArr[0];
+    o.userData.matHolo = isArr ? holoArr : holoArr[0];
+  });
+  if (!meshCount) throw new Error('메시(Mesh)가 없는 모델입니다');
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const s = 2.55 / maxDim;
+  const inner = new THREE.Group();
+  root.position.sub(center);
+  inner.add(root);
+  inner.scale.setScalar(s);
+  return inner;
+}
+
+function loadModelFromFiles(files, mainFile){
+  const token = ++state.modelLoadToken;
+  const urlMap = new Map();
+  const createdUrls = [];
+  files.forEach(function(f){
+    if (f !== mainFile) { const u = URL.createObjectURL(f); createdUrls.push(u); urlMap.set(f.name.toLowerCase(), u); }
+  });
+  const mainUrl = URL.createObjectURL(mainFile);
+  createdUrls.push(mainUrl);
+  const ext = (mainFile.name.split('.').pop() || '').toLowerCase();
+
+  const manager = new THREE.LoadingManager();
+  manager.setURLModifier(function(url){
+    if (/^(blob:|data:|https?:)/i.test(url)) return url;
+    let base = url.split('/').pop().split('?')[0];
+    try { base = decodeURIComponent(base); } catch (e) {}
+    const hit = urlMap.get(base.toLowerCase());
+    return hit || url;
+  });
+
+  showProgress('3D 모델 불러오는 중… ' + trunc(mainFile.name, 30), true);
+  addLog('3D 모델 불러오는 중: ' + mainFile.name, 'SYS');
+
+  const cleanupUrls = function(){
+    setTimeout(function(){ createdUrls.forEach(function(u){ try { URL.revokeObjectURL(u); } catch (e) {} }); }, 5000);
+  };
+  const fail = function(err){
+    if (token !== state.modelLoadToken) return;
+    hideProgress(); cleanupUrls();
+    console.error('[HoloDesk] model load failed', err);
+    addLog('모델 로드 실패: ' + (err && err.message ? err.message : '알 수 없는 오류'), 'ERR');
+    toast('3D 모델을 불러오지 못했습니다 — .glb 파일을 권장합니다', 'err');
+  };
+  const onLoad = function(obj){
+    if (token !== state.modelLoadToken) return;
+    try {
+      const inner = normalizeAndStyleLoaded(obj, mainFile.name);
+      const g = new THREE.Group();
+      g.add(inner);
+      const def = { key: 'custom', name: trunc(mainFile.name.replace(/\.[^.]+$/, ''), 22), sub: 'CUSTOM MODEL · ' + ext.toUpperCase(), group: g, update: function(){} };
+      clearCurrentModel();
+      modelRoot.add(def.group);
+      currentModel = def;
+      state.modelKey = 'custom'; state.modelName = def.name; state.merged = false;
+      resetView({ modes: false, separate: false });
+      applyAppearance();
+      refreshModelUI();
+      hideProgress();
+      addLog('3D 모델 로드 완료: ' + mainFile.name, 'SYS');
+      toast('3D 모델을 불러왔습니다: ' + def.name, 'ok');
+      cleanupUrls();
+    } catch (err) { fail(err); }
+  };
+
+  try {
+    if (ext === 'glb' || ext === 'gltf') {
+      const loader = new GLTFLoader(manager);
+      loader.load(mainUrl, function(gltf){
+        const sc = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+        if (!sc) { fail(new Error('빈 glTF 파일입니다')); return; }
+        onLoad(sc);
+      }, undefined, fail);
+    } else if (ext === 'obj') {
+      const loader = new OBJLoader(manager);
+      loader.load(mainUrl, function(obj){ onLoad(obj); }, undefined, fail);
+    } else {
+      fail(new Error('지원하지 않는 확장자: .' + ext));
+    }
+  } catch (err) { fail(err); }
+}
+
+function handleFiles(fileList){
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const modelFile = files.find(function(f){ return /\.(glb|gltf|obj)$/i.test(f.name); });
+  const imgFile = files.find(function(f){ return /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name); });
+  if (modelFile) { loadModelFromFiles(files, modelFile); return; }
+  if (imgFile) { loadImageAsCard(imgFile); return; }
+  toast('지원하지 않는 파일 형식입니다 (.glb/.gltf/.obj 또는 이미지)', 'warn');
+}
+
+/* ============================================================
+   PART 3 — Input controls, hand tracking, voice + wake word,
+            local AI brain (Ollama / OpenJarvis), TTS, HUD & loop
+   ============================================================ */
+
+/* ---------------- AI configuration (localStorage) ---------------- */
+const LS_CFG = 'jarvis-holodesk-ai-v1';
+const AI_PRESETS = {
+  ollama: {
+    url: 'http://127.0.0.1:11434/api/chat', model: 'qwen3.5:2b',
+    urlHelp: 'Ollama 기본 주소. Ollama 앱을 켜거나 터미널에서 <code>ollama serve</code>를 실행하면 열립니다.',
+    modelHelp: '<code>ollama list</code>에 나오는 모델 이름(예: <code>qwen3.5:2b</code>, <code>llama3.2</code>). 비우면 설치된 첫 번째 모델을 자동 선택합니다.'
+  },
+  openjarvis: {
+    url: 'http://127.0.0.1:8000/v1/chat/completions', model: 'qwen3.5:2b',
+    urlHelp: 'OpenJarvis OpenAI 호환 API. WSL에서 <code>jarvis serve</code>를 실행하면 이 주소가 열립니다.',
+    modelHelp: 'OpenJarvis에 연결된 모델 이름. 비우면 <code>/v1/models</code> 첫 번째 모델을 자동 선택합니다.'
+  },
+  off: {
+    url: '', model: '',
+    urlHelp: '사용 안 함: 대화는 내장 비서가 처리하고 3D 명령은 그대로 동작합니다.', modelHelp: ''
+  }
+};
+function defaultConfig(){ return { provider: 'ollama', url: AI_PRESETS.ollama.url, model: AI_PRESETS.ollama.model, tts: true, rate: 1.05 }; }
+let config = defaultConfig();
+try {
+  const raw = localStorage.getItem(LS_CFG);
+  if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') config = Object.assign(defaultConfig(), o); }
+} catch (e) {}
+function saveConfig(){ try { localStorage.setItem(LS_CFG, JSON.stringify(config)); } catch (e) {} }
+state.ttsOn = config.tts !== false;
+
+function aiProviderLabel(){ return config.provider === 'ollama' ? 'Ollama' : config.provider === 'openjarvis' ? 'OpenJarvis' : '내장 비서'; }
+function ollamaBase(){ return (config.url || AI_PRESETS.ollama.url).replace(/\/api\/chat\/?$/i, '').replace(/\/+$/, ''); }
+function openaiBase(){
+  let u = (config.url || AI_PRESETS.openjarvis.url).replace(/\/chat\/completions\/?$/i, '').replace(/\/+$/, '');
+  if (!/\/v1$/i.test(u)) u += '/v1';
+  return u;
+}
+function setAiStatus(kind, detail){
+  state.aiOnline = kind === 'connected' ? true : kind === 'offline' ? false : null;
+  const dot = $('aiDot'); if (!dot) return;
+  const st = $('aiStatusText'); const ta = $('tAi');
+  dot.className = 'dot ' + (kind === 'connected' ? 'on' : kind === 'offline' ? 'warn' : '');
+  const label = aiProviderLabel();
+  if (config.provider === 'off') {
+    st.textContent = '내장 비서 모드 (외부 AI 미사용)';
+    ta.textContent = '내장 비서'; ta.className = 'v dim';
+  } else if (kind === 'connected') {
+    st.textContent = label + ' 연결됨 · ' + (detail || config.model || '자동');
+    ta.textContent = label + ' 연결됨'; ta.className = 'v gr';
+  } else if (kind === 'offline') {
+    st.textContent = label + ' 오프라인 · 내장 비서로 응답';
+    ta.textContent = label + ' 오프라인'; ta.className = 'v am';
+  } else {
+    st.textContent = label + ' 확인 중…';
+    ta.textContent = '확인 중…'; ta.className = 'v dim';
+  }
+}
+
+async function probeAI(silent){
+  if (config.provider === 'off') { setAiStatus('off'); return false; }
+  const ctrl = new AbortController();
+  const to = setTimeout(function(){ ctrl.abort(); }, 2400);
+  try {
+    let model = null;
+    if (config.provider === 'ollama') {
+      const r = await fetch(ollamaBase() + '/api/tags', { method: 'GET', signal: ctrl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const models = (j && Array.isArray(j.models)) ? j.models : [];
+      const names = models.map(function(m){ return m.name || m.model || ''; }).filter(Boolean);
+      const wanted = (config.model || '').trim();
+      if (wanted && names.some(function(n){ return n === wanted || n === wanted + ':latest'; })) model = names.find(function(n){ return n === wanted || n === wanted + ':latest'; });
+      else if (names.length) {
+        model = names[0];
+        if (wanted && !silent) addLog('Ollama에 "' + wanted + '" 모델이 없어 "' + model + '" 자동 선택', 'SYS');
+      } else model = wanted || null;
+    } else {
+      const r = await fetch(openaiBase() + '/models', { method: 'GET', signal: ctrl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const data = (j && Array.isArray(j.data)) ? j.data : [];
+      const names = data.map(function(m){ return m.id || m.name || ''; }).filter(Boolean);
+      const wanted = (config.model || '').trim();
+      model = (wanted && names.some(function(n){ return n === wanted; })) ? wanted : (names[0] || wanted || null);
+    }
+    clearTimeout(to);
+    state.aiResolvedModel = model || null;
+    setAiStatus('connected', state.aiResolvedModel);
+    return true;
+  } catch (err) {
+    clearTimeout(to);
+    setAiStatus('offline');
+    if (!silent) console.warn('[HoloDesk] AI probe failed:', err && err.message ? err.message : err);
+    return false;
+  }
+}
+
+/* ---------------- Chat log & AI conversation ---------------- */
+const chatHistory = [];
+let chatBusy = false;
+function renderChatMessage(role, text, extraClass){
+  const log = $('chatLog');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role + (extraClass ? ' ' + extraClass : '');
+  div.textContent = text;
+  log.appendChild(div);
+  while (log.children.length > 40) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+function pushChat(role, text, opts){
+  opts = opts || {};
+  const el = renderChatMessage(role, text, opts.cls);
+  if (!opts.transient && role !== 'sys') {
+    chatHistory.push({ role: role === 'ai' ? 'assistant' : 'user', content: text });
+    while (chatHistory.length > 16) chatHistory.shift();
+  }
+  return el;
+}
+
+const AI_SYSTEM_PROMPT = [
+  '누구: 너는 스타크 홀로데스크의 한국어 음성 비서 "자비스"다. 사용자는 중학생 송시율(남)이다.',
+  '말투: 항상 한국어로, 다정하고 간결하게 1~3문장(최대 120자 안팎)으로 말한다. 음성으로 읽히므로 이모지·마크다운·목록 기호는 쓰지 않는다.',
+  '정직: 모르는 것은 모른다고 말하고 지어내지 않는다. 위험하거나 불법적인 일은 안전하게 말린다.',
+  '홀로데스크 기능: 내장 3D 모델 ① 아크 리액터 ② 지구·궤도링 ③ 3분 뚜껑컵(컵라면 + 3분 모래시계 결합 데모) ④ 다면체 크리스탈. 손 제스처: 오픈팜 회전, 핀치 확대/축소, 주먹 회전 잠금, 브이 와이어프레임. 음성 명령: 스캔, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화. glb/gltf/obj 모델과 이미지 홀로그램 카드 로드.',
+  '화면 조작: 답변 맨 끝에 [[CMD:명령]] 형식으로 하나만 붙일 수 있다. 사용 가능한 명령: 스캔, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 아크리액터, 지구, 컵라면, 크리스탈. 예: "네, 스캔합니다. [[CMD:스캔]]"',
+  '아래에 현재 날짜와 시각이 함께 주어진다.'
+].join('\n');
+
+function extractCommands(text){
+  let out = String(text || '');
+  const cmds = [];
+  out = out.replace(/\[\[\s*cmd\s*:\s*([^\]|]+)(?:\|[^\]]*)?\]\]/gi, function(_, c){ cmds.push(c.trim()); return ''; });
+  out = out.replace(/\{\{\s*cmd\s*:\s*([^}]+)\}\}/gi, function(_, c){ cmds.push(c.trim()); return ''; });
+  out = out.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/\n{3,}/g, '\n\n').trim();
+  return { text: out, cmds: cmds.slice(0, 3) };
+}
+
+function builtinReply(text){
+  const norm = String(text || '').toLowerCase().replace(/[\s.,!?~'"“”‘’]/g, '');
+  if (!norm) return null;
+  const now = new Date();
+  if (/안녕|하이|헬로|반가|좋은아침|좋은저녁|부르셨|불렀/.test(norm)) return '안녕하세요, 송시율님. 자비스입니다. 무엇을 도와드릴까요?';
+  if (/누구|정체|이름이뭐|너뭐야/.test(norm)) return '저는 송시율님의 홀로데스크 비서 자비스입니다. 3D 홀로그램 조작과 음성 명령을 도와드려요.';
+  if (/몇시|시간알려|지금시간|현재시간/.test(norm)) { let hh = now.getHours(); const ampm = hh < 12 ? '오전' : '오후'; hh = hh % 12 || 12; return '지금은 ' + ampm + ' ' + hh + '시 ' + now.getMinutes() + '분입니다.'; }
+  if (/날짜|무슨요일|며칠이|오늘몇/.test(norm)) { const wd = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]; return '오늘은 ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + wd + '입니다.'; }
+  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용/.test(norm)) return '음성으로 “스캔”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “자비스”라고 부르면 대화도 가능합니다.';
+  if (/고마|감사|땡큐/.test(norm)) return '언제든지요, 송시율님.';
+  if (/잘자|꺼줘|종료|대기모드/.test(norm)) return '대기 모드로 돌아갑니다. 다시 부르시면 깨어납니다.';
+  if (/지금뭐하|어떻게지내|기분/.test(norm)) return '홀로데스크는 정상 가동 중입니다. 송시율님은 오늘 어떤 걸 해 볼까요?';
+  return null;
+}
+
+async function callLocalAI(text){
+  const ctrl = new AbortController();
+  const to = setTimeout(function(){ ctrl.abort(); }, 60000);
+  try {
+    const nowTxt = new Date().toLocaleString('ko-KR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const msgs = [{ role: 'system', content: AI_SYSTEM_PROMPT + '\n현재 시각: ' + nowTxt }];
+    chatHistory.slice(-12).forEach(function(m){ msgs.push({ role: m.role, content: m.content }); });
+    const model = state.aiResolvedModel || (config.model || '').trim() || (config.provider === 'ollama' ? 'qwen3.5:2b' : 'default');
+    let r;
+    if (config.provider === 'ollama') {
+      const url = config.url || AI_PRESETS.ollama.url;
+      r = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+        body: JSON.stringify({ model: model, messages: msgs, stream: false, options: { temperature: 0.6, num_predict: 220 } })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 160));
+      const j = await r.json();
+      clearTimeout(to);
+      let content = (j && j.message && typeof j.message.content === 'string') ? j.message.content : '';
+      content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (!content) throw new Error('빈 응답');
+      return content;
+    } else {
+      const url = config.url || AI_PRESETS.openjarvis.url;
+      r = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+        body: JSON.stringify({ model: model, messages: msgs, stream: false, temperature: 0.6, max_tokens: 240 })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 160));
+      const j = await r.json();
+      clearTimeout(to);
+      let content = (j && j.choices && j.choices[0] && j.choices[0].message && typeof j.choices[0].message.content === 'string') ? j.choices[0].message.content : '';
+      content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (!content) throw new Error('빈 응답');
+      return content;
+    }
+  } catch (err) {
+    clearTimeout(to);
+    throw err;
+  }
+}
+
+async function respondWithAI(text){
+  if (chatBusy) { renderChatMessage('sys', '아직 답을 생각하는 중이에요…'); return; }
+  chatBusy = true; state.aiBusy = true;
+  const typing = renderChatMessage('ai', '자비스가 생각 중…', 'typing');
+  let reply = null;
+  let viaAI = false;
+  if (config.provider !== 'off') {
+    try {
+      reply = await callLocalAI(text);
+      viaAI = true;
+      if (state.aiOnline !== true) setAiStatus('connected', state.aiResolvedModel || config.model);
+    } catch (err) {
+      console.warn('[HoloDesk] AI request failed:', err && err.message ? err.message : err);
+      setAiStatus('offline');
+      renderChatMessage('sys', aiProviderLabel() + ' 서버에 연결하지 못했어요 — 내장 비서로 답합니다.');
+    }
+  }
+  if (reply === null || reply === undefined || reply === '') {
+    const fb = builtinReply(text);
+    if (fb) reply = fb;
+    else if (config.provider === 'off') reply = '지금은 내장 비서 모드라서 그 질문에는 답하기 어려워요. “스캔”, “합쳐”, “확대” 같은 3D 명령은 바로 실행할 수 있어요. ⚙ AI 설정에서 로컬 AI를 켜면 대화에 답해 드려요.';
+    else reply = '로컬 AI 서버(' + aiProviderLabel() + ')에 연결하지 못했어요. Ollama 앱을 켜거나 ⚙ AI 설정을 확인해 주세요. 3D 명령은 “스캔”, “합쳐”, “확대”처럼 말하면 바로 실행됩니다.';
+    viaAI = false;
+  }
+  const parsed = extractCommands(reply);
+  let clean = parsed.text;
+  if (!clean && parsed.cmds.length) clean = '실행합니다.';
+  if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
+  pushChat('ai', clean);
+  chatBusy = false; state.aiBusy = false;
+  if (state.ttsOn) speak(clean);
+  parsed.cmds.forEach(function(c, i){
+    const cmd = matchCommand(c);
+    if (cmd) setTimeout(function(){ runCommand(cmd, 'AI', { raw: c }); }, 350 + i * 450);
+  });
+  if (state.awaitingCommand) state.awakeUntil = Date.now() + 20000;
+}
+
+function handleUserMessage(text, source){
+  text = String(text || '').trim();
+  if (!text) return;
+  const src = source || 'TEXT';
+  const cmd = matchCommand(text);
+  if (cmd) {
+    const badge = src === 'VOICE' ? 'VOICE' : src === 'WAKE' ? 'AI' : 'TEXT';
+    const res = runCommand(cmd, badge, { raw: text });
+    if (src === 'TEXT') {
+      const reply = (res && res.text) ? res.text : '실행했습니다.';
+      pushChat('ai', reply);
+      if (state.ttsOn) speak((res && res.ack) ? res.ack : reply);
+    } else if (res && res.ack && state.ttsOn && !state.speaking) speak(res.ack);
+    return;
+  }
+  pushChat('user', text);
+  respondWithAI(text);
+}
+
+/* ---------------- Text-to-speech (browser speechSynthesis) ---------------- */
+let koVoice = null;
+function refreshVoices(){
+  if (!('speechSynthesis' in window)) return;
+  try {
+    const voices = window.speechSynthesis.getVoices() || [];
+    koVoice = voices.find(function(v){ return /^ko([-_]KR)?$/i.test(v.lang) && /Google|Premium|Natural|Heami|Yuna|SunHi/i.test(v.name); })
+      || voices.find(function(v){ return /^ko/i.test(v.lang); }) || null;
+  } catch (e) { koVoice = null; }
+}
+if ('speechSynthesis' in window) {
+  refreshVoices();
+  try { window.speechSynthesis.addEventListener('voiceschanged', refreshVoices); } catch (e) {}
+}
+function sanitizeSpeech(text){
+  return String(text || '')
+    .replace(/\[\[[^\]]*\]\]/g, ' ')
+    .replace(/[*_`#>|]/g, ' ')
+    .replace(/https?:\/\/\S+/g, '링크')
+    .replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+function stopSpeaking(){
+  state.speaking = false;
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+  scheduleRecognitionRestart();
+}
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  if (!state.ttsOn) return;
+  const clean = sanitizeSpeech(text);
+  if (!clean) return;
+  // pause recognition so JARVIS does not transcribe its own voice
+  state.speaking = true;
+  if (recognition && recRunning) { try { recognition.abort(); } catch (e) {} }
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'ko-KR';
+  u.rate = clamp(config.rate || 1.05, 0.7, 1.4);
+  u.pitch = 0.95; u.volume = 1;
+  if (koVoice) u.voice = koVoice;
+  let finished = false;
+  const done = function(){ if (finished) return; finished = true; state.speaking = false; scheduleRecognitionRestart(); };
+  u.onend = done; u.onerror = done;
+  // safety guard in case an engine never fires onend
+  setTimeout(function(){
+    if (!finished && state.speaking) {
+      const syn = window.speechSynthesis;
+      if (!syn || (!syn.speaking && !syn.pending)) done();
+    }
+  }, Math.min(16000, 2200 + clean.length * 150));
+  try { window.speechSynthesis.speak(u); } catch (e) { done(); }
+}
+function setTts(on, src){
+  state.ttsOn = !!on;
+  config.tts = state.ttsOn;
+  saveConfig();
+  if (!state.ttsOn) stopSpeaking();
+  addLog(state.ttsOn ? '목소리 출력 ON' : '목소리 출력 OFF', src || 'UI');
+  reflectUI();
+  if (state.ttsOn && src === 'UI') speak('음성 출력을 켰습니다.');
+}
+
+/* ---------------- Speech recognition + wake word + chime ---------------- */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const speechSupported = !!SpeechRec;
+let recognition = null;
+let recRunning = false;
+let recRestartTimer = 0;
+let wakeTimer = 0;
+let lastVoiceCmd = { cmd: null, t: 0, fromInterim: false };
+let audioCtx = null;
+
+function playChime(){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    [[880, 0, 0.12], [1318.5, 0.11, 0.2]].forEach(function(arr){
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(arr[0], t0 + arr[1]);
+      g.gain.setValueAtTime(0.0001, t0 + arr[1]);
+      g.gain.exponentialRampToValueAtTime(0.12, t0 + arr[1] + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + arr[1] + arr[2]);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + arr[1]); o.stop(t0 + arr[1] + arr[2] + 0.03);
+    });
+  } catch (e) {}
+}
+
+function initRecognition(){
+  if (!SpeechRec || recognition) return;
+  recognition = new SpeechRec();
+  recognition.lang = 'ko-KR';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = function(){ recRunning = true; updateMicUI(); };
+  recognition.onerror = function(ev){
+    const code = (ev && ev.error) ? ev.error : 'unknown';
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      state.speechOn = false; state.speechWanted = false; recRunning = false;
+      addLog('마이크 권한이 거부되었습니다 — 주소창 자물쇠에서 마이크를 허용해 주세요', 'ERR');
+      toast('마이크 권한이 필요합니다 (주소창 왼쪽 자물쇠 → 마이크 → 허용)', 'warn');
+      updateMicUI(); reflectUI(); return;
+    }
+    if (code === 'no-speech' || code === 'aborted') return;
+    if (code === 'network') { addLog('음성 인식 네트워크 오류 — 인터넷 연결을 확인하세요', 'ERR'); }
+    else { addLog('음성 인식 오류: ' + code, 'ERR'); }
+  };
+  recognition.onend = function(){ recRunning = false; updateMicUI(); scheduleRecognitionRestart(); };
+  recognition.onresult = function(ev){
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      const txt = (res[0] && res[0].transcript) ? res[0].transcript : '';
+      if (res.isFinal) { const fin = txt.trim(); if (fin) handleSpeechText(fin, true); }
+      else interim += txt;
+    }
+    if (interim.trim()) handleSpeechText(interim.trim(), false);
+  };
+}
+
+function scheduleRecognitionRestart(){
+  clearTimeout(recRestartTimer);
+  if (!state.speechWanted || !speechSupported) { updateMicUI(); return; }
+  if (state.speaking) { updateMicUI(); return; }
+  recRestartTimer = setTimeout(function(){
+    if (!state.speechWanted || recRunning || state.speaking) return;
+    safeStartRecognition();
+  }, 320);
+}
+function safeStartRecognition(){
+  if (!recognition) initRecognition();
+  if (!recognition || recRunning) return;
+  try { recognition.start(); }
+  catch (err) { if (err && err.name === 'InvalidStateError') { recRunning = true; } else { recRunning = false; scheduleRecognitionRestart(); } }
+  updateMicUI();
+}
+function setSpeechOn(on, opts){
+  opts = opts || {};
+  if (!speechSupported) {
+    if (!opts.silent) { toast('이 브라우저는 음성 인식을 지원하지 않아요 — Chrome 또는 Edge를 사용해 주세요', 'warn'); addLog('Web Speech API 미지원 브라우저', 'ERR'); }
+    state.speechOn = false; state.speechWanted = false; updateMicUI(); reflectUI(); return false;
+  }
+  state.speechOn = !!on; state.speechWanted = !!on;
+  if (on) {
+    if (!recognition) initRecognition();
+    safeStartRecognition();
+    addLog('음성 인식 시작 — “자비스” 호출 또는 명령어', 'SYS');
+  } else {
+    clearTimeout(recRestartTimer);
+    if (recognition && recRunning) { try { recognition.abort(); } catch (e) {} }
+    recRunning = false;
+    addLog('음성 인식 중지', 'SYS');
+  }
+  updateMicUI(); reflectUI();
+  return true;
+}
+
+function detectWake(text){
+  const idx = text.indexOf('자비스');
+  if (idx < 0) {
+    if (/\b(?:hey\s+)?jarvis\b/i.test(text)) return { rest: text.replace(/\b(?:hey\s+)?jarvis\b/i, '').trim() };
+    return null;
+  }
+  const before = text.slice(0, idx).replace(/[\s,.!?~]/g, '');
+  if (before.length > 0 && !/^(?:어|야|저기|헤이|하이|hi|hey)$/i.test(before)) return null;
+  let rest = text.slice(idx + 3).trim();
+  rest = rest.replace(/^야[\s,.!?~]*/, '').replace(/^[\s,.!?~]+/, '');
+  return { rest: rest };
+}
+
+function triggerWake(restText, isFinal){
+  const now = Date.now();
+  const wasAwake = state.awaitingCommand;
+  state.awaitingCommand = true;
+  state.awakeUntil = now + 20000;
+  $('wakeStatus').classList.add('awake');
+  $('wakeStatus').textContent = '호출됨 · 듣는 중…';
+  if (!wasAwake || now - (state.lastWakeChimeT || 0) > 2500) { state.lastWakeChimeT = now; playChime(); }
+  if (!wasAwake) addLog('호출어 감지 — “자비스”', 'SYS');
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(function(){
+    state.awaitingCommand = false; state.awakeUntil = 0;
+    $('wakeStatus').classList.remove('awake');
+    $('wakeStatus').textContent = '호출어 “자비스” 대기';
+  }, 20000);
+  if (!restText && now - (state.lastWakeGreetT || 0) > 3200) {
+    state.lastWakeGreetT = now;
+    const greet = '네, 부르셨습니까? 무엇을 도와드릴까요?';
+    if (state.ttsOn) speak(greet);
+    pushChat('ai', greet, { transient: true });
+  }
+}
+
+function handleSpeechText(text, isFinal){
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  showLive(clean, !isFinal);
+  const wake = detectWake(clean);
+  if (wake) {
+    triggerWake(wake.rest, isFinal);
+    if (!wake.rest) return;
+  }
+  const awakeNow = state.awaitingCommand || Date.now() < state.awakeUntil;
+  const cmd = matchCommand(clean);
+  if (cmd) {
+    const now = Date.now();
+    const cc = lastVoiceCmd;
+    let skip = false;
+    if (cc.cmd === cmd) {
+      if (cc.fromInterim && isFinal && now - cc.t < 3500) skip = true;        // same utterance finalized after interim execution
+      else if (!cc.fromInterim && !isFinal && now - cc.t < 600) skip = true;  // interim echo right after a final
+      else if (!isFinal && now - cc.t < 1200) skip = true;                    // repeated interim of the same phrase
+    }
+    if (skip) return;
+    lastVoiceCmd = { cmd: cmd, t: now, fromInterim: !isFinal };
+    const res = runCommand(cmd, 'VOICE', { raw: clean });
+    if (res && res.ack && state.ttsOn && awakeNow && !state.speaking) speak(res.ack);
+    return;
+  }
+  if (!isFinal) return;
+  if (wake && wake.rest) { handleUserMessage(wake.rest, 'VOICE'); return; }
+  if (awakeNow) { handleUserMessage(clean, 'VOICE'); return; }
+  addLog('들림: “' + trunc(clean, 24) + '” — “자비스”라고 부르면 대화해요', 'SYS');
+}
+
+function showLive(text, isInterim){
+  const live = $('speechLive');
+  if (!live) return;
+  live.classList.toggle('interim', !!isInterim);
+  live.textContent = (isInterim ? '… ' : '“') + text + (isInterim ? '' : '”');
+}
+function updateMicUI(){
+  const mt = $('btnMicToggle'), mm = $('btnMic'), dot = $('speechDot'), st = $('speechStateText'), lb = $('btnMicToggleLabel');
+  if (!mt) return;
+  const on = state.speechOn;
+  mt.classList.toggle('on', on);
+  if (mm) mm.classList.toggle('on', on);
+  if (lb) lb.textContent = on ? 'MIC OFF' : 'MIC ON';
+  if (dot) dot.className = 'dot ' + (on ? (state.speaking ? 'load' : (recRunning ? 'on' : 'warn')) : '');
+  let txt;
+  if (!speechSupported) txt = '이 브라우저는 음성 인식 미지원 — Chrome/Edge 권장';
+  else if (on && state.speaking) txt = '자비스가 말하는 중…';
+  else if (on && state.awaitingCommand) txt = '호출됨 — 말씀하세요 (20초간 듣는 중)';
+  else if (on) txt = recRunning ? '듣는 중… “자비스” 호출 · 명령 대기' : '음성 인식 시작 중…';
+  else txt = '음성 인식 꺼짐 — MIC ON을 누르세요';
+  if (st) st.textContent = txt;
+}
+
+/* ---------------- Command vocabulary ---------------- */
+const COMMANDS = [
+  { id: 'scan', name: '스캔', patterns: [/스캔/] },
+  { id: 'merge', name: '합쳐', patterns: [/합쳐|결합|조립|합체/] },
+  { id: 'separate', name: '분리', patterns: [/분리|해체|떼어|떼줘/] },
+  { id: 'reset', name: '초기화', patterns: [/초기화|리셋|원래대로|되돌려/] },
+  { id: 'spin', name: '돌려', patterns: [/돌려|돌아|회전시작|자동회전|스핀|빙글/] },
+  { id: 'stop', name: '멈춰', patterns: [/멈춰|정지|스톱|그만돌아/] },
+  { id: 'zoomIn', name: '확대', patterns: [/확대|커지|크게|줌인|키워/] },
+  { id: 'zoomOut', name: '축소', patterns: [/축소|작게|줌아웃|줄여/] },
+  { id: 'wire', name: '와이어프레임', patterns: [/와이어프레임|와이어|철망|선으로/] },
+  { id: 'holo', name: '홀로그램', patterns: [/홀로그램|홀로모드|홀로/] },
+  { id: 'next', name: '다음 모델', patterns: [/다음모델|다음거|다음것/] },
+  { id: 'prev', name: '이전 모델', patterns: [/이전모델|이전거|앞모델/] },
+  { id: 'reactor', name: '아크 리액터', patterns: [/아크리액터|리액터/] },
+  { id: 'earth', name: '지구', patterns: [/지구|지구본|행성/] },
+  { id: 'cup', name: '3분 뚜껑컵', patterns: [/컵라면|라면|뚜껑컵|모래시계|컵/] },
+  { id: 'crystal', name: '다면체 크리스탈', patterns: [/크리스탈|수정|다면체/] },
+  { id: 'help', name: '도움말', patterns: [/도움말|명령어|뭐할수있어|기능/] },
+  { id: 'ttsOn', name: '목소리 켜', patterns: [/목소리켜|음성출력켜|소리켜/] },
+  { id: 'ttsOff', name: '목소리 꺼', patterns: [/목소리꺼|음성출력꺼|조용히해|소리꺼/] },
+  { id: 'flipCamera', name: '카메라 전환', patterns: [/카메라전환|카메라토글|전면후면|후면카메라|전면카메라|카메라바꿔/] },
+  { id: 'camera', name: '카메라', patterns: [/카메라켜|카메라꺼/] }
+];
+function normalizeSpeech(s){ return String(s || '').toLowerCase().replace(/[\s.,!?~·'"“”‘’]/g, ''); }
+function matchCommand(text){
+  const n = normalizeSpeech(text);
+  if (!n) return null;
+  for (let i = 0; i < COMMANDS.length; i++) {
+    const c = COMMANDS[i];
+    for (let k = 0; k < c.patterns.length; k++) { if (c.patterns[k].test(n)) return c.id; }
+  }
+  return null;
+}
+
+function showHelpToast(){
+  toast('음성 명령: 스캔 · 합쳐 · 분리 · 돌려 · 멈춰 · 확대 · 축소 · 와이어프레임 · 홀로그램 · 초기화 · 카메라 켜/꺼/전환 · “자비스” 호출', 'ok');
+}
+function setSpin(on, src){
+  if (on) { state.locked = false; state.autoSpin = true; }
+  else { state.locked = true; state.autoSpin = false; state.rotVel.x = 0; state.rotVel.y = 0; }
+  addLog(on ? '자동 회전 시작' : '회전 멈춤 — 회전 잠금', src || 'UI');
+  reflectUI();
+}
+function toggleLock(src){
+  state.locked = !state.locked;
+  if (state.locked) { state.autoSpin = false; state.rotVel.x = 0; state.rotVel.y = 0; addLog('회전 잠금', src || 'UI'); }
+  else { state.autoSpin = true; addLog('회전 잠금 해제', src || 'UI'); }
+  reflectUI();
+  return state.locked;
+}
+function toggleWire(src){ state.wire = !state.wire; applyAppearance(); addLog('와이어프레임 ' + (state.wire ? 'ON' : 'OFF'), src || 'UI'); }
+function toggleHolo(src){ state.holo = !state.holo; applyAppearance(); addLog(state.holo ? '홀로그램 모드 ON' : '솔리드 모드 ON', src || 'UI'); }
+function zoomBy(factor, src){
+  state.targetScale = clamp(state.targetScale * factor, 0.35, 3.2);
+  state.lastManualT = nowMs();
+  addLog((factor > 1 ? '확대' : '축소') + ' → ' + state.targetScale.toFixed(2) + '×', src || 'UI');
+}
+function resetAll(src){
+  resetView({ modes: true });
+  addLog('초기화 완료 — 회전·스케일·모드 기본값', src || 'UI');
+  toast('초기화 완료', 'ok');
+}
+function runCommand(id, src, opts){
+  opts = opts || {};
+  src = src || 'UI';
+  const badge = (src === 'VOICE') ? 'VOICE' : (src === 'HAND') ? 'HAND' : (src === 'TEXT') ? 'TEXT' : (src === 'AI') ? 'AI' : 'UI';
+  switch (id) {
+    case 'scan': startScan(badge); return { ok: true, ack: '스캔을 시작합니다.', text: '스캔을 시작했습니다.' };
+    case 'merge': {
+      const r = setMergedCmd(true, badge);
+      return { ok: r, ack: r ? '두 파츠를 결합합니다.' : '이미 결합되어 있습니다.', text: r ? '컵라면과 3분 모래시계 파츠를 도킹합니다. 두 파츠가 결합해 “3분 뚜껑컵” 프로토타입이 완성됩니다.' : '이미 결합된 상태입니다.' };
+    }
+    case 'separate': {
+      const r = setMergedCmd(false, badge);
+      return { ok: r, ack: r ? '결합을 분리합니다.' : '이미 분리되어 있습니다.', text: r ? '결합을 풀고 두 파츠를 분리합니다.' : '이미 분리된 상태입니다.' };
+    }
+    case 'reset': resetAll(badge); return { ok: true, ack: '초기 상태로 되돌립니다.', text: '모델을 초기 상태로 되돌렸습니다.' };
+    case 'spin': setSpin(true, badge); return { ok: true, ack: '회전을 시작합니다.', text: '자동 회전을 시작했습니다.' };
+    case 'stop': setSpin(false, badge); return { ok: true, ack: '회전을 멈춥니다.', text: '회전을 멈췄습니다. 다시 돌리려면 “돌려”라고 말하세요.' };
+    case 'zoomIn': zoomBy(1.28, badge); return { ok: true, ack: '확대합니다.', text: '모델을 확대했습니다. (' + state.targetScale.toFixed(2) + '×)' };
+    case 'zoomOut': zoomBy(1 / 1.28, badge); return { ok: true, ack: '축소합니다.', text: '모델을 축소했습니다. (' + state.targetScale.toFixed(2) + '×)' };
+    case 'wire': toggleWire(badge); return { ok: true, ack: state.wire ? '와이어프레임을 켭니다.' : '와이어프레임을 끕니다.', text: state.wire ? '와이어프레임 모드 ON' : '와이어프레임 모드 OFF' };
+    case 'holo': toggleHolo(badge); return { ok: true, ack: state.holo ? '홀로그램을 켭니다.' : '솔리드로 전환합니다.', text: state.holo ? '홀로그램 모드 ON' : '솔리드 모드 ON' };
+    case 'next': { const i = MODEL_KEYS.indexOf(state.modelKey); const k = MODEL_KEYS[(i + 1) % MODEL_KEYS.length]; switchModel(k, badge); return { ok: true, ack: MODEL_DEFS[k].name + '로 전환합니다.', text: MODEL_DEFS[k].name + ' 모델을 띄웠습니다.' }; }
+    case 'prev': { let i = MODEL_KEYS.indexOf(state.modelKey); if (i < 0) i = 0; const k = MODEL_KEYS[(i - 1 + MODEL_KEYS.length) % MODEL_KEYS.length]; switchModel(k, badge); return { ok: true, ack: MODEL_DEFS[k].name + '로 전환합니다.', text: MODEL_DEFS[k].name + ' 모델을 띄웠습니다.' }; }
+    case 'reactor': case 'earth': case 'cup': case 'crystal': switchModel(id, badge); return { ok: true, ack: MODEL_DEFS[id].name + ' 모델을 띄웁니다.', text: MODEL_DEFS[id].name + ' 모델을 띄웠습니다.' };
+    case 'help': {
+      showHelpToast(); addLog('도움말 표시', badge);
+      return { ok: true, ack: '도움말을 표시합니다.', text: '사용 가능한 음성 명령: 스캔, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 카메라 켜/꺼/전환. 모델 전환: 아크 리액터, 지구, 컵라면, 크리스탈, 다음 모델. “자비스”라고 부르면 대화할 수 있어요.' };
+    }
+    case 'ttsOn': setTts(true, badge); return { ok: true, ack: '', text: '목소리 출력을 켰습니다.' };
+    case 'ttsOff': setTts(false, badge); return { ok: true, ack: '', text: '목소리 출력을 껐습니다.' };
+    case 'camera': {
+      if (state.camOn) { stopCamera(); return { ok: true, ack: '카메라를 끕니다.', text: '카메라를 껐습니다.' }; }
+      startCamera(); return { ok: true, ack: '카메라를 켭니다.', text: '카메라를 켭니다.' };
+    }
+    case 'flipCamera': {
+      const nextLbl = state.camFacing === 'environment' ? '전면' : '후면';
+      flipCamera();
+      return { ok: true, ack: nextLbl + ' 카메라로 전환합니다.', text: nextLbl + ' 카메라로 전환합니다.' };
+    }
+    default: return { ok: false, ack: '', text: '알 수 없는 명령입니다.' };
+  }
+}
+
+/* ============================================================
+   Webcam + MediaPipe Hands tracking
+   ============================================================ */
+const video = $('webcam');
+const handCanvas = $('handCanvas');
+const hctx = handCanvas.getContext('2d');
+let videoStream = null;
+let handLandmarker = null;
+let mpLoading = false;
+let mpError = false;
+let handRaf = 0;
+let lastVideoTime = -1;
+let lastHandDrawT = 0;
+const hand = {
+  gesture: 'none', frames: 0, lastDiscreteFired: false,
+  lastPalm: null, rotating: false, pinchSmooth: -1
+};
+const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const GESTURE_LABELS = {
+  open: '오픈팜 · 회전', point: '검지 포인터 · 회전', pinch: '핀치 · 확대/축소',
+  fist: '주먹 · 회전 잠금', victory: '브이 · 와이어프레임', none: '—'
+};
+
+function camErrMsg(err){
+  const n = err && err.name ? err.name : '';
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') {
+    if (window.isSecureContext === false) return 'HTTP 주소(폰·패드)에서는 브라우저가 카메라·마이크를 막습니다 — README의 chrome://flags/#unsafely-treat-insecure-origin-as-secure 설정을 한 뒤 다시 시도하세요 (3D 터치 조작은 그대로 가능)';
+    return '카메라·마이크 권한이 거부되었습니다 — 주소창 자물쇠에서 허용하거나 마우스·터치로 조작하세요';
+  }
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return '카메라를 찾을 수 없습니다 — 마우스·터치 모드로 계속 사용하세요';
+  if (n === 'NotReadableError' || n === 'TrackStartError') return '카메라가 다른 앱에서 사용 중입니다 — Zoom/Meet 등를 닫고 다시 시도하세요';
+  if (n === 'OverconstrainedError') return '카메라 해상도를 맞출 수 없습니다 — 다시 시도해 주세요';
+  return '카메라를 시작하지 못했습니다 — 마우스·터치 모드로 계속 사용하세요';
+}
+function camFail(msg){
+  state.camOn = false;
+  state.handStatus = 'off';
+  document.body.classList.remove('cam-on');
+  addLog(msg, 'ERR');
+  toast(msg, 'warn');
+  reflectUI(); updateTelemetry(true);
+}
+
+function camFacingLabel(){ return state.camFacing === 'environment' ? '후면' : '전면'; }
+function applyCameraMirror(){ document.body.classList.toggle('cam-rear', state.camFacing === 'environment'); }
+
+async function startCamera(){
+  if (state.camOn) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camFail(window.isSecureContext === false
+      ? 'HTTP 주소(폰·패드)에서는 브라우저가 카메라·마이크를 막습니다 — README의 chrome://flags/#unsafely-treat-insecure-origin-as-secure 설정을 한 뒤 다시 시도하세요 (3D 터치 조작은 그대로 가능)'
+      : '이 브라우저/환경에서는 카메라를 사용할 수 없습니다 — 마우스·터치로 조작하세요');
+    return false;
+  }
+  const facing = state.camFacing === 'environment' ? 'environment' : 'user';
+  // 모바일 브라우저 친화적 단계별 재시도: (전면/후면+해상도+마이크) → (전면/후면+마이크) → (전면/후면) → (기본 카메라)
+  const attempts = [
+    { video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true },
+    { video: { facingMode: { ideal: facing } }, audio: true },
+    { video: { facingMode: { ideal: facing } }, audio: false },
+    { video: true, audio: false }
+  ];
+  let stream = null, firstErr = null, lastErr = null;
+  for (let i = 0; i < attempts.length; i++) {
+    try { stream = await navigator.mediaDevices.getUserMedia(attempts[i]); lastErr = null; break; }
+    catch (err) { if (i === 0) firstErr = err; lastErr = err; }
+  }
+  if (!stream) { camFail(camErrMsg(firstErr || lastErr)); return false; }
+  try { stream.getAudioTracks().forEach(function(t){ try { t.stop(); } catch (e) {} }); } catch (e) {}
+  const videoTracks = stream.getVideoTracks();
+  if (!videoTracks.length) { camFail('카메라 영상 트랙을 가져오지 못했습니다'); return false; }
+  // 실제로 열린 카메라 방향 확인 (후면 카메라가 없는 기기에서는 기본 카메라로 열림)
+  let actualFacing = '';
+  try { const ts = videoTracks[0].getSettings ? videoTracks[0].getSettings() : {}; actualFacing = ts && ts.facingMode ? String(ts.facingMode) : ''; } catch (e) {}
+  if (actualFacing === 'environment' || actualFacing === 'user') {
+    if (state.camFacing === 'environment' && actualFacing !== 'environment') addLog('후면 카메라를 찾지 못해 사용 가능한 카메라로 엽니다', 'SYS');
+    state.camFacing = actualFacing;
+  }
+  applyCameraMirror();
+  videoStream = new MediaStream(videoTracks);
+  video.srcObject = videoStream;
+  try { video.setAttribute('playsinline', ''); video.playsInline = true; video.muted = true; } catch (e) {}
+  try { await video.play(); } catch (e) {}
+  state.camOn = true;
+  state.handStatus = handLandmarker ? 'searching' : (mpError ? 'error' : 'loading');
+  document.body.classList.add('cam-on');
+  addLog('카메라 연결됨 · ' + camFacingLabel() + ' 카메라 · 손 추적 준비', 'SYS');
+  toast('카메라 연결 성공 (' + camFacingLabel() + ')', 'ok');
+  reflectUI(); updateTelemetry(true);
+  ensureHandLandmarker();
+  lastVideoTime = -1;
+  if (handRaf) cancelAnimationFrame(handRaf);
+  handRaf = requestAnimationFrame(handLoop);
+  return true;
+}
+
+async function flipCamera(){
+  const next = state.camFacing === 'environment' ? 'user' : 'environment';
+  state.camFacing = next;
+  addLog('카메라 전환 → ' + camFacingLabel() + ' 카메라', 'UI');
+  if (state.camOn) stopCamera(true);
+  await startCamera();
+  reflectUI();
+}
+
+function stopCamera(silent){
+  if (handRaf) { cancelAnimationFrame(handRaf); handRaf = 0; }
+  if (videoStream) { videoStream.getTracks().forEach(function(t){ try { t.stop(); } catch (e) {} }); videoStream = null; }
+  try { video.pause(); } catch (e) {}
+  video.srcObject = null;
+  state.camOn = false;
+  state.handStatus = 'off';
+  state.gesture = 'none'; state.gestureLabel = '—'; state.pinchRatio = -1;
+  hand.rotating = false; hand.lastPalm = null; hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false; hand.pinchSmooth = -1;
+  document.body.classList.remove('cam-on');
+  document.body.classList.remove('cam-rear');
+  clearHandCanvas();
+  if (silent !== true) addLog('카메라 끔', 'SYS');
+  reflectUI(); updateTelemetry(true);
+}
+
+async function ensureHandLandmarker(){
+  if (handLandmarker || mpLoading) return;
+  mpLoading = true; mpError = false;
+  state.handStatus = 'loading'; updateTelemetry(true);
+  const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs';
+  const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
+  const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  try {
+    const vision = await import(MP_URL);
+    const fileset = await vision.FilesetResolver.forVisionTasks(WASM_URL);
+    let created = null, lastErr = null;
+    const delegates = ['GPU', 'CPU'];
+    for (let i = 0; i < delegates.length; i++) {
+      try {
+        created = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: MODEL_URL, delegate: delegates[i] },
+          runningMode: 'VIDEO', numHands: 1,
+          minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.45
+        });
+        break;
+      } catch (err) { lastErr = err; }
+    }
+    if (!created) throw lastErr || new Error('HandLandmarker init failed');
+    handLandmarker = created; mpLoading = false; state.handsReady = true;
+    if (state.camOn) state.handStatus = 'searching';
+    addLog('MediaPipe 손 추적 모델 로드 완료', 'SYS');
+    toast('손 추적 준비 완료 — 손을 카메라 앞에 보여 주세요', 'ok');
+  } catch (err) {
+    console.error('[HoloDesk] MediaPipe load failed', err);
+    mpLoading = false; mpError = true; state.handStatus = 'error';
+    addLog('손 추적 모듈 로드 실패 — 마우스/터치로 조작하세요', 'ERR');
+    toast('손 추적 모듈을 불러오지 못했습니다 — 마우스·터치로 계속 사용할 수 있어요', 'warn');
+  }
+  updateTelemetry(true);
+}
+
+function clearHandCanvas(){
+  if (!hctx) return;
+  hctx.save();
+  hctx.setTransform(1, 0, 0, 1, 0, 0);
+  hctx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+  hctx.restore();
+}
+
+function drawHandSkeleton(lm, now){
+  if (now - lastHandDrawT < 24) return;
+  lastHandDrawT = now;
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const tw = Math.floor(w * dpr), th = Math.floor(h * dpr);
+  if (handCanvas.width !== tw || handCanvas.height !== th) { handCanvas.width = tw; handCanvas.height = th; }
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hctx.clearRect(0, 0, w, h);
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const sc = Math.max(w / vw, h / vh);
+  const dw = vw * sc, dh = vh * sc;
+  const ox = (w - dw) / 2, oy = (h - dh) / 2;
+  const mirrored = state.camFacing !== 'environment';
+  function pt(p){ return [ox + (mirrored ? (1 - p.x) : p.x) * dw, oy + p.y * dh]; }
+  hctx.lineWidth = 1.6;
+  hctx.strokeStyle = 'rgba(79,230,255,.62)';
+  hctx.shadowColor = 'rgba(79,230,255,.9)';
+  hctx.shadowBlur = 8;
+  hctx.beginPath();
+  for (let i = 0; i < HAND_CONNECTIONS.length; i++) {
+    const c = HAND_CONNECTIONS[i]; const a = pt(lm[c[0]]), b = pt(lm[c[1]]);
+    hctx.moveTo(a[0], a[1]); hctx.lineTo(b[0], b[1]);
+  }
+  hctx.stroke();
+  for (let i = 0; i < lm.length; i++) {
+    const p = pt(lm[i]);
+    const tip = (i === 4 || i === 8 || i === 12 || i === 16 || i === 20);
+    hctx.beginPath(); hctx.arc(p[0], p[1], tip ? 4.4 : 2.4, 0, Math.PI * 2);
+    hctx.fillStyle = tip ? 'rgba(255,180,84,.95)' : 'rgba(190,247,255,.9)';
+    hctx.fill();
+  }
+  if (hand.gesture === 'pinch') {
+    const a = pt(lm[4]), b = pt(lm[8]);
+    hctx.beginPath(); hctx.moveTo(a[0], a[1]); hctx.lineTo(b[0], b[1]);
+    hctx.strokeStyle = 'rgba(255,180,84,.95)'; hctx.lineWidth = 2.6; hctx.stroke();
+  }
+  hctx.shadowBlur = 0;
+}
+
+function handLoop(){
+  if (!state.camOn) return;
+  handRaf = requestAnimationFrame(handLoop);
+  const now = performance.now();
+  if (!handLandmarker || video.readyState < 2) return;
+  if (video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    let res = null;
+    try { res = handLandmarker.detectForVideo(video, now); } catch (err) { return; }
+    processHands(res, now);
+  }
+}
+
+function processHands(res, now){
+  const lmList = (res && res.landmarks) ? res.landmarks : null;
+  if (!lmList || !lmList.length) {
+    hand.lastPalm = null; hand.rotating = false; hand.pinchSmooth = -1;
+    hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false;
+    if (state.gesture !== 'none' || state.handStatus !== 'searching') {
+      state.gesture = 'none'; state.gestureLabel = '—'; state.pinchRatio = -1; state.handStatus = 'searching';
+    }
+    clearHandCanvas();
+    return;
+  }
+  const lm = lmList[0];
+  state.handStatus = 'tracking';
+  drawHandSkeleton(lm, now);
+
+  const wrist = lm[0];
+  const handSize = Math.max(0.02, Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y, (lm[9].z || 0) - (wrist.z || 0)));
+  function d(a, b){ return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)); }
+  function isExt(tip, pip){ return (d(lm[tip], wrist) - d(lm[pip], wrist)) > handSize * 0.22; }
+  const idxExt = isExt(8, 6), midExt = isExt(12, 10), ringExt = isExt(16, 14), pnkExt = isExt(20, 18);
+  const extCount = (idxExt ? 1 : 0) + (midExt ? 1 : 0) + (ringExt ? 1 : 0) + (pnkExt ? 1 : 0);
+  const pinchRaw = d(lm[4], lm[8]) / handSize;
+  hand.pinchSmooth = hand.pinchSmooth < 0 ? pinchRaw : lerp(hand.pinchSmooth, pinchRaw, 0.35);
+  state.pinchRatio = pinchRaw;
+
+  let g = 'none';
+  const pinchOpen = pinchRaw < 0.55 && (d(lm[8], wrist) > handSize * 0.98 || d(lm[4], wrist) > handSize * 0.98) && extCount <= 2;
+  if (pinchOpen) g = 'pinch';
+  else if (extCount === 0) g = 'fist';
+  else if (idxExt && midExt && !ringExt && !pnkExt) g = 'victory';
+  else if (extCount >= 3) g = 'open';
+  else if (idxExt && extCount === 1) g = 'point';
+  else g = 'none';
+
+  if (g !== hand.gesture) {
+    hand.gesture = g; hand.frames = 0; hand.lastDiscreteFired = false; hand.lastPalm = null;
+  }
+  hand.frames++;
+  state.gesture = g;
+  state.gestureLabel = GESTURE_LABELS[g] || '—';
+
+  // discrete gestures (hold ~0.2 s)
+  if (g === 'fist' && hand.frames >= 7 && !hand.lastDiscreteFired) {
+    hand.lastDiscreteFired = true;
+    toggleLock('HAND');
+  } else if (g === 'victory' && hand.frames >= 7 && !hand.lastDiscreteFired) {
+    hand.lastDiscreteFired = true;
+    toggleWire('HAND');
+  }
+
+  if (g === 'pinch') {
+    hand.rotating = false; hand.lastPalm = null;
+    const mapped = lerp(0.55, 2.5, clamp((hand.pinchSmooth - 0.12) / 0.8, 0, 1));
+    state.targetScale = clamp(lerp(state.targetScale, mapped, 0.28), 0.35, 3.2);
+    state.lastManualT = now;
+  } else if (g === 'open' || g === 'point') {
+    // palm centre in mirrored screen space
+    const px = 0.25 * lm[0].x + 0.25 * lm[5].x + 0.25 * lm[9].x + 0.15 * lm[13].x + 0.10 * lm[17].x;
+    const py = 0.25 * lm[0].y + 0.25 * lm[5].y + 0.25 * lm[9].y + 0.15 * lm[13].y + 0.10 * lm[17].y;
+    const palm = { x: state.camFacing === 'environment' ? px : (1 - px), y: py };
+    if (hand.lastPalm && !state.locked) {
+      const dx = palm.x - hand.lastPalm.x, dy = palm.y - hand.lastPalm.y;
+      if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
+        state.rot.y += dx * 5.6;
+        state.rot.x = clamp(state.rot.x + dy * 4.2, -1.35, 1.35);
+        if (Math.abs(dx) + Math.abs(dy) > 0.004) state.lastManualT = now;
+      }
+    }
+    hand.lastPalm = palm; hand.rotating = true;
+  } else {
+    hand.rotating = false; hand.lastPalm = null;
+  }
+}
+
+/* ============================================================
+   Mouse / touch controls (drag rotate, wheel / pinch zoom)
+   ============================================================ */
+const ROT_SENS = 0.0065;
+const pointers = new Map();
+let drag = { id: null, x: 0, y: 0, dx: 0, dy: 0, lastT: 0 };
+let touchPinch = null;
+let mPanel = null;
+function setMobilePanel(name){
+  const next = (mPanel === name) ? null : name;
+  mPanel = next;
+  document.body.classList.toggle('m-panel-chat', next === 'chat');
+  document.body.classList.toggle('m-panel-voice', next === 'voice');
+  document.body.classList.toggle('m-panel-info', next === 'info');
+  const map = { chat: 'mBtnChat', voice: 'mBtnVoice', info: 'mBtnInfo' };
+  Object.keys(map).forEach(function(k){
+    const b = $(map[k]);
+    if (b) b.setAttribute('aria-pressed', next === k ? 'true' : 'false');
+  });
+  if (next === 'chat') { try { const cl = $('chatLog'); if (cl) cl.scrollTop = cl.scrollHeight; } catch (e) {} }
+}
+function twoPointerDist(){
+  const arr = Array.from(pointers.values());
+  if (arr.length < 2) return 0;
+  return Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+}
+glCanvas.addEventListener('pointerdown', function(e){
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (mPanel) setMobilePanel(null);
+  try { glCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, lastT: nowMs() };
+    state.dragging = true; state.rotVel.x = 0; state.rotVel.y = 0;
+  } else if (pointers.size === 2) {
+    touchPinch = { dist: twoPointerDist(), startScale: state.targetScale };
+    state.dragging = false; drag.id = null;
+    state.rotVel.x = 0; state.rotVel.y = 0;
+  }
+});
+glCanvas.addEventListener('pointermove', function(e){
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2 && touchPinch) {
+    const dd = twoPointerDist();
+    if (touchPinch.dist > 0) state.targetScale = clamp(touchPinch.startScale * (dd / touchPinch.dist), 0.35, 3.2);
+    state.lastManualT = nowMs();
+    return;
+  }
+  if (drag.id === e.pointerId) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (!state.locked) {
+      state.rot.y += dx * ROT_SENS;
+      state.rot.x = clamp(state.rot.x + dy * ROT_SENS, -1.35, 1.35);
+      drag.dx = dx; drag.dy = dy;
+      state.lastManualT = nowMs();
+    }
+  }
+});
+function endPointer(e){
+  if (!pointers.has(e.pointerId)) return;
+  const before = pointers.size;
+  pointers.delete(e.pointerId);
+  if (drag.id === e.pointerId) {
+    if (!state.locked) {
+      state.rotVel.y = clamp(drag.dx * ROT_SENS * 0.9, -0.26, 0.26);
+      state.rotVel.x = clamp(drag.dy * ROT_SENS * 0.9, -0.2, 0.2);
+    }
+    drag.id = null; state.dragging = false;
+  }
+  if (pointers.size < 2) touchPinch = null;
+  // 핀치(두 손가락) 중 한 손가락만 먼저 떼면 남은 손가락으로 끊김 없이 바로 회전을 이어간다
+  if (before >= 2 && pointers.size === 1) {
+    const rest = pointers.entries().next().value;
+    if (rest) {
+      drag = { id: rest[0], x: rest[1].x, y: rest[1].y, dx: 0, dy: 0, lastT: nowMs() };
+      state.dragging = true; state.rotVel.x = 0; state.rotVel.y = 0;
+    }
+  }
+}
+glCanvas.addEventListener('pointerup', endPointer);
+glCanvas.addEventListener('pointercancel', endPointer);
+glCanvas.addEventListener('lostpointercapture', endPointer);
+glCanvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  const k = Math.exp(-e.deltaY * 0.0012);
+  state.targetScale = clamp(state.targetScale * k, 0.35, 3.2);
+  state.lastManualT = nowMs();
+}, { passive: false });
+glCanvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+/* ============================================================
+   HUD sync, settings modal, keyboard, drag&drop, buttons
+   ============================================================ */
+let fpsVal = 60, fpsAcc = 0, fpsFrames = 0, hudAcc = 0;
+function tickClock(){
+  const d = new Date();
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+  $('clockDate').textContent = d.getFullYear() + '. ' + pad2(d.getMonth() + 1) + '. ' + pad2(d.getDate()) + '. (' + wd + ')';
+  $('clockTime').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  const mc = $('mClock'); if (mc) mc.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function reflectUI(){
+  const camBtn = $('btnCam'); if (camBtn) camBtn.classList.toggle('on', state.camOn);
+  const micBtn = $('btnMic'); if (micBtn) micBtn.classList.toggle('on', state.speechOn);
+  const wireBtn = $('btnWire'); if (wireBtn) wireBtn.classList.toggle('on', state.wire);
+  const holoBtn = $('btnHolo'); if (holoBtn) holoBtn.classList.toggle('on', state.holo);
+  const lockBtn = $('btnLock'); if (lockBtn) lockBtn.classList.toggle('on', state.locked);
+  const flipBtn = $('btnFlip');
+  if (flipBtn) {
+    flipBtn.classList.toggle('on', state.camOn && state.camFacing === 'environment');
+    flipBtn.title = '카메라 전환 (현재 ' + camFacingLabel() + ' — 누르면 ' + (state.camFacing === 'environment' ? '전면' : '후면') + '으로)';
+  }
+  const flipLbl = $('btnFlipLabel'); if (flipLbl) flipLbl.textContent = state.camFacing === 'environment' ? '후면' : '전환';
+  const ttsBtn = $('btnTts'); if (ttsBtn) { ttsBtn.classList.toggle('on', state.ttsOn); ttsBtn.textContent = state.ttsOn ? 'TTS ON' : 'TTS OFF'; }
+  const pH = $('pillHolo'), pW = $('pillWire'), pL = $('pillLock'), pS = $('pillSpin');
+  if (pH) pH.classList.toggle('on', state.holo && !state.wire);
+  if (pW) pW.classList.toggle('on', state.wire);
+  if (pL) pL.classList.toggle('on', state.locked);
+  if (pS) pS.classList.toggle('on', state.autoSpin && !state.locked);
+  refreshModelUI();
+  updateMicUI();
+}
+function updateTelemetry(force){
+  const camEl = $('tCam');
+  if (camEl) { camEl.textContent = state.camOn ? ('연결됨 · ' + camFacingLabel()) : '꺼짐'; camEl.className = 'v ' + (state.camOn ? 'gr' : 'dim'); }
+  // 모바일 상단 미니 상태바 점 표시
+  const mdc = $('mDotCam'), mdh = $('mDotHand'), mda = $('mDotAi');
+  if (mdc) { mdc.className = 'dot ' + (state.camOn ? 'on' : ''); mdc.title = '카메라: ' + (state.camOn ? '켜짐 (' + camFacingLabel() + ')' : '꺼짐'); }
+  if (mdh) {
+    let hcls = '', ht = '손 추적: 꺼짐';
+    if (state.camOn) {
+      if (mpError) { hcls = 'err'; ht = '손 추적: 모듈 없음'; }
+      else if (mpLoading || !handLandmarker) { hcls = 'load'; ht = '손 추적: 모델 로딩 중'; }
+      else if (state.handStatus === 'tracking') { hcls = 'on'; ht = '손 추적: 추적 중'; }
+      else { hcls = 'load'; ht = '손 추적: 손을 찾는 중'; }
+    }
+    mdh.className = 'dot ' + hcls; mdh.title = ht;
+  }
+  if (mda) {
+    mda.className = 'dot ' + (config.provider === 'off' ? '' : state.aiOnline === true ? 'on' : state.aiOnline === false ? 'warn' : 'load');
+    mda.title = 'AI 두뇌: ' + (config.provider === 'off' ? '내장 비서' : state.aiOnline === true ? aiProviderLabel() + ' 연결됨' : state.aiOnline === false ? aiProviderLabel() + ' 오프라인 (내장 비서)' : '확인 중');
+  }
+  let handTxt = '꺼짐', handCls = 'dim';
+  if (state.camOn) {
+    if (mpError) { handTxt = '모듈 없음'; handCls = 'am'; }
+    else if (mpLoading || !handLandmarker) { handTxt = '모델 로딩 중…'; handCls = 'cy'; }
+    else if (state.handStatus === 'tracking') { handTxt = '손 추적 중'; handCls = 'gr'; }
+    else { handTxt = '손을 찾는 중'; handCls = 'cy'; }
+  }
+  const he = $('tHand'); if (he) { he.textContent = handTxt; he.className = 'v ' + handCls; }
+  const ge = $('tGesture'); if (ge) ge.textContent = state.gestureLabel || '—';
+  const pe = $('tPinch');
+  if (pe) {
+    pe.textContent = state.pinchRatio >= 0 ? (state.pinchRatio.toFixed(2) + (state.gesture === 'pinch' ? ' · 핀치' : '')) : '—';
+    pe.className = 'v ' + (state.gesture === 'pinch' ? 'am' : '');
+  }
+  const me = $('tModel'); if (me) me.textContent = (currentModel && currentModel.name) ? currentModel.name : state.modelName;
+  const se = $('tScale'); if (se) se.textContent = state.scale.toFixed(2) + '×';
+  const re = $('tRot'); if (re) re.textContent = Math.round(THREE.MathUtils.radToDeg(state.rot.y)) % 360 + '° / ' + Math.round(THREE.MathUtils.radToDeg(state.rot.x)) + '°';
+  const fe = $('tFps'); if (fe) fe.textContent = Math.round(fpsVal) + ' fps';
+}
+
+/* settings modal */
+function applyProviderPresetUI(updateFields){
+  const p = $('cfgProvider').value;
+  const preset = AI_PRESETS[p] || AI_PRESETS.off;
+  $('cfgUrlHelp').innerHTML = preset.urlHelp;
+  $('cfgModelHelp').innerHTML = preset.modelHelp || '';
+  const has = p !== 'off';
+  $('cfgUrl').disabled = !has; $('cfgModel').disabled = !has;
+  if (updateFields) {
+    const cur = $('cfgUrl').value.trim();
+    const isPresetUrl = Object.keys(AI_PRESETS).some(function(k){ return AI_PRESETS[k].url && AI_PRESETS[k].url === cur; });
+    if (has && (!cur || isPresetUrl)) $('cfgUrl').value = preset.url;
+    if (has) { const cm = $('cfgModel').value.trim(); if (!cm || cm === 'qwen3.5:2b') $('cfgModel').value = preset.model; }
+    if (!has) { $('cfgUrl').value = ''; $('cfgModel').value = ''; }
+  }
+  $('btnAiTest').disabled = !has;
+}
+function isLanAccess(){ return !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname || ''); }
+function openSettings(){
+  const lanNote = $('settingsLanNote');
+  if (lanNote) {
+    if (isLanAccess()) {
+      lanNote.style.display = 'block';
+      lanNote.innerHTML = '📱 지금 폰·패드에서 접속 중입니다. 기본 주소 <b>127.0.0.1</b>은 PC가 아니라 이 기기를 가리키므로, PC에서 도는 Ollama를 쓰려면 PC 주소(예: <b>http://' + location.hostname + ':11434/api/chat</b>)로 바꾸세요. PC의 Ollama도 LAN에 열어야 합니다 (README 13번).';
+    } else { lanNote.style.display = 'none'; }
+  }
+  if (window.__JARVIS_INSTALL__ && window.__JARVIS_INSTALL__.setUI) { try { window.__JARVIS_INSTALL__.setUI(); } catch (e) {} }
+  const p = config.provider || 'ollama';
+  $('cfgProvider').value = p;
+  $('cfgUrl').value = config.url || (AI_PRESETS[p] ? AI_PRESETS[p].url : '');
+  $('cfgModel').value = config.model || '';
+  $('cfgRate').value = String(config.rate || 1.05);
+  $('cfgRateVal').textContent = Number($('cfgRate').value).toFixed(2) + '×';
+  applyProviderPresetUI(false);
+  const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '연결 테스트로 로컬 AI 서버 상태를 확인할 수 있어요.';
+  $('settingsOverlay').classList.add('show');
+}
+function closeSettings(){ $('settingsOverlay').classList.remove('show'); }
+
+/* ============================================================
+   Main loop
+   ============================================================ */
+const clock3 = new THREE.Clock();
+let elapsed = 0;
+const _dummy = null;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock3.getDelta(), 0.05);
+  elapsed += dt;
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc >= 0.5) { fpsVal = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; }
+
+  if (drag.id === null && !state.locked) {
+    state.rot.y += state.rotVel.y;
+    state.rot.x = clamp(state.rot.x + state.rotVel.x, -1.35, 1.35);
+    const damp = Math.pow(0.1, dt);
+    state.rotVel.x *= damp; state.rotVel.y *= damp;
+    if (Math.abs(state.rotVel.x) < 0.0004) state.rotVel.x = 0;
+    if (Math.abs(state.rotVel.y) < 0.0004) state.rotVel.y = 0;
+    if (state.autoSpin && !hand.rotating && nowMs() - state.lastManualT > 1500) state.rot.y += dt * 0.3;
+  }
+
+  modelRoot.rotation.x = state.rot.x;
+  modelRoot.rotation.y = state.rot.y;
+  state.scale = lerp(state.scale, state.targetScale, Math.min(1, dt * 9));
+  modelRoot.scale.setScalar(state.scale);
+
+  if (currentModel && typeof currentModel.update === 'function') {
+    try { currentModel.update(dt, elapsed); } catch (err) { /* keep rendering */ }
+  }
+
+  stars.rotation.y += dt * 0.008;
+  stars.rotation.x = Math.sin(elapsed * 0.05) * 0.03;
+  bench.rotation.z += dt * 0.04;
+  for (let i = 0; i < bench.children.length; i++) {
+    const ch = bench.children[i];
+    if (ch.userData && ch.userData.spin) ch.rotation.z += dt * ch.userData.spin;
+  }
+  camera.position.x = Math.sin(elapsed * 0.25) * 0.12;
+  camera.position.y = 0.12 + Math.sin(elapsed * 0.2) * 0.05;
+  camera.lookAt(0, 0, 0);
+  cyanLight.intensity = 24 + Math.sin(elapsed * 2.2) * 4;
+
+  if (state.scanning) {
+    state.scanT += dt / 1.9;
+    if (state.scanT >= 1) {
+      state.scanning = false;
+      scanFx.grp.visible = false;
+      addLog('스캔 완료 · 구조 분석 100% — ' + state.modelName, 'SYS');
+      toast('스캔 완료: ' + state.modelName, 'ok');
+      setProgress(1);
+      setTimeout(hideProgress, 380);
+    } else {
+      const e = state.scanT;
+      scanFx.grp.position.y = -2.2 + 4.4 * e;
+      scanFx.grp.scale.setScalar(0.72 + 0.55 * Math.sin(Math.PI * e));
+      const op = Math.sin(Math.PI * e);
+      scanFx.mat.opacity = 0.2 + 0.7 * op;
+      scanFx.glowMat.opacity = 0.04 + 0.16 * op;
+      scanFx.grp.rotation.y += dt * 1.6;
+      setProgress(e);
+    }
+  }
+
+  // wake window expiry
+  if (state.awaitingCommand && Date.now() > state.awakeUntil) {
+    state.awaitingCommand = false;
+    const ws = $('wakeStatus');
+    if (ws) { ws.classList.remove('awake'); ws.textContent = '호출어 “자비스” 대기'; }
+    updateMicUI();
+  }
+
+  hudAcc += dt;
+  if (hudAcc >= 0.1) { hudAcc = 0; updateTelemetry(); }
+  renderer.render(scene, camera);
+}
+
+/* ============================================================
+   Event wiring & initialization
+   ============================================================ */
+function toggleFullscreen(){
+  const el = document.documentElement;
+  if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen().catch(function(){}); }
+  else if (document.exitFullscreen) document.exitFullscreen();
+}
+
+function init(){
+  initRecognition();
+
+  /* model selector & actions */
+  const mbtns = document.querySelectorAll('#modelGroup .mbtn');
+  for (let i = 0; i < mbtns.length; i++) {
+    mbtns[i].addEventListener('click', function(){ switchModel(this.getAttribute('data-model'), 'UI'); });
+  }
+  $('btnCam').addEventListener('click', function(){ if (state.camOn) stopCamera(); else startCamera(); });
+  $('btnFlip').addEventListener('click', function(){ flipCamera(); });
+  $('btnMic').addEventListener('click', function(){ setSpeechOn(!state.speechOn); });
+  $('btnMicToggle').addEventListener('click', function(){ setSpeechOn(!state.speechOn); });
+  $('btnMerge').addEventListener('click', function(){
+    if (!currentModel || !currentModel.isCup) return;
+    setMergedCmd(!currentModel.isMerged(), 'UI');
+  });
+  $('btnWire').addEventListener('click', function(){ toggleWire('UI'); });
+  $('btnHolo').addEventListener('click', function(){ toggleHolo('UI'); });
+  $('btnLock').addEventListener('click', function(){ toggleLock('UI'); });
+  $('btnReset').addEventListener('click', function(){ runCommand('reset', 'UI'); });
+  $('btnTts').addEventListener('click', function(){ setTts(!state.ttsOn, 'UI'); });
+  $('btnAiSettings').addEventListener('click', openSettings);
+  $('btnFullscreen').addEventListener('click', toggleFullscreen);
+  $('mBtnFullscreen').addEventListener('click', toggleFullscreen);
+  /* 모바일 접이식 HUD 패널 토글 (채팅 / 음성 / 상태) */
+  $('mBtnChat').addEventListener('click', function(){ setMobilePanel('chat'); });
+  $('mBtnVoice').addEventListener('click', function(){ setMobilePanel('voice'); });
+  $('mBtnInfo').addEventListener('click', function(){ setMobilePanel('info'); });
+  const sheetClosers = document.querySelectorAll('[data-close-panel]');
+  for (let i = 0; i < sheetClosers.length; i++) {
+    sheetClosers[i].addEventListener('click', function(){ setMobilePanel(null); });
+  }
+
+  /* file buttons & drag-drop */
+  $('btnUpload3d').addEventListener('click', function(){ $('file3d').click(); });
+  $('btnUploadImg').addEventListener('click', function(){ $('fileImg').click(); });
+  $('file3d').addEventListener('change', function(e){
+    const fs = Array.from(e.target.files || []); e.target.value = '';
+    handleFiles(fs);
+  });
+  $('fileImg').addEventListener('change', function(e){
+    const fs = Array.from(e.target.files || []); e.target.value = '';
+    if (fs[0]) loadImageAsCard(fs[0]);
+  });
+  let dragDepth = 0;
+  window.addEventListener('dragenter', function(e){
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); dragDepth++; document.body.classList.add('drag-over'); }
+  });
+  window.addEventListener('dragover', function(e){
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  });
+  window.addEventListener('dragleave', function(e){
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) document.body.classList.remove('drag-over');
+  });
+  window.addEventListener('drop', function(e){
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove('drag-over');
+    const fs = e.dataTransfer ? Array.from(e.dataTransfer.files || []) : [];
+    if (fs.length) handleFiles(fs);
+  });
+
+  /* chat */
+  $('chatForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const inp = $('chatInput');
+    const v = inp.value.trim();
+    if (!v) return;
+    inp.value = '';
+    handleUserMessage(v, 'TEXT');
+  });
+  const chips = document.querySelectorAll('#chatChips .chip');
+  for (let i = 0; i < chips.length; i++) {
+    chips[i].addEventListener('click', function(){ handleUserMessage(this.getAttribute('data-say') || this.textContent, 'TEXT'); });
+  }
+
+  /* settings modal */
+  $('cfgProvider').addEventListener('change', function(){ applyProviderPresetUI(true); const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '엔진을 바꿨습니다. 연결 테스트로 확인해 보세요.'; });
+  $('cfgRate').addEventListener('input', function(){ $('cfgRateVal').textContent = Number(this.value).toFixed(2) + '×'; });
+  $('btnSettingsClose').addEventListener('click', closeSettings);
+  $('settingsOverlay').addEventListener('click', function(e){ if (e.target === this) closeSettings(); });
+  $('btnSettingsSave').addEventListener('click', function(){
+    const p = $('cfgProvider').value;
+    config.provider = p;
+    config.url = (p === 'off') ? '' : ($('cfgUrl').value.trim() || AI_PRESETS[p].url);
+    config.model = (p === 'off') ? '' : $('cfgModel').value.trim();
+    config.rate = clamp(parseFloat($('cfgRate').value) || 1.05, 0.7, 1.4);
+    saveConfig();
+    state.aiResolvedModel = null;
+    closeSettings();
+    addLog('AI 설정 저장 — ' + aiProviderLabel() + (config.model ? ' · ' + config.model : ''), 'SYS');
+    setAiStatus(null);
+    probeAI(false).then(function(ok){
+      if (ok) toast('로컬 AI(' + aiProviderLabel() + ') 연결 성공', 'ok');
+      else if (config.provider !== 'off') toast(aiProviderLabel() + ' 서버에 연결하지 못했어요 — 내장 비서로 계속 동작합니다', 'warn');
+    });
+  });
+  $('btnAiTest').addEventListener('click', async function(){
+    const st = $('aiTestResult');
+    const p = $('cfgProvider').value;
+    const url = $('cfgUrl').value.trim() || (AI_PRESETS[p] ? AI_PRESETS[p].url : '');
+    const model = $('cfgModel').value.trim();
+    if (p === 'off') { st.className = 'ok'; st.textContent = '내장 비서 모드: 네트워크 없이 3D 명령과 기본 응답이 동작합니다.'; return; }
+    st.className = ''; st.textContent = '연결 테스트 중…';
+    try {
+      const ctrl = new AbortController();
+      const to = setTimeout(function(){ ctrl.abort(); }, 5000);
+      let target;
+      if (p === 'ollama') target = url.replace(/\/api\/chat\/?$/i, '').replace(/\/+$/, '') + '/api/tags';
+      else { let b = url.replace(/\/chat\/completions\/?$/i, '').replace(/\/+$/, ''); if (!/\/v1$/i.test(b)) b += '/v1'; target = b + '/models'; }
+      const r = await fetch(target, { signal: ctrl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const names = (p === 'ollama') ? ((j.models || []).map(function(m){ return m.name || m.model; })) : ((j.data || []).map(function(m){ return m.id || m.name; }));
+      let msg = '연결 성공! ' + (p === 'ollama' ? 'Ollama' : 'OpenJarvis') + '가 응답했습니다. ';
+      if (model) {
+        const hit = names.some(function(n){ return n === model || n === model + ':latest'; });
+        if (names.length && !hit) msg += '단, 모델 "' + model + '"이(가) 목록에 없어요. 사용 가능: ' + names.slice(0, 4).join(', ') + (names.length > 4 ? ' 외' : '');
+        else msg += '모델 "' + model + '" 확인.';
+      } else if (names.length) msg += '사용 가능한 모델: ' + names.slice(0, 5).join(', ');
+      st.className = 'ok'; st.textContent = msg;
+    } catch (err) {
+      st.className = 'err';
+      const hint = (p === 'ollama')
+        ? 'Ollama 앱을 켜거나 터미널에서 "ollama serve"를 실행했는지 확인하세요. (처음이면 "ollama pull qwen3.5:2b")'
+        : 'WSL에서 "jarvis serve"를 실행했는지, 주소·포트 8000이 맞는지 확인하세요.';
+      st.textContent = '연결 실패 — ' + hint + ' [오류: ' + (err && err.message ? err.message : 'network error') + ']';
+    }
+  });
+
+  /* keyboard shortcuts (ignored while typing) */
+  window.addEventListener('keydown', function(e){
+    const t = e.target;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (e.key === 'Escape') {
+      if ($('settingsOverlay').classList.contains('show')) { closeSettings(); return; }
+      if (state.speaking) stopSpeaking();
+      return;
+    }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'c') { if (state.camOn) stopCamera(); else startCamera(); }
+    else if (k === 'm') { setSpeechOn(!state.speechOn); }
+    else if (k === 'v') { toggleWire('UI'); }
+    else if (k === 'h') { toggleHolo('UI'); }
+    else if (k === 'r') { runCommand('reset', 'UI'); }
+    else if (k === 'f') { toggleFullscreen(); }
+    else if (e.code === 'Space') { e.preventDefault(); toggleLock('UI'); }
+  });
+
+  /* boot buttons */
+  $('btnBootStart').addEventListener('click', async function(){
+    document.body.classList.add('started');
+    addLog('홀로데스크 시스템 가동', 'SYS');
+    // single user gesture → ask camera + mic permissions together
+    const ok = await startCamera();
+    setTimeout(function(){ setSpeechOn(true, { silent: true }); }, 250);
+    if (!ok) addLog('카메라 없이 계속 — 마우스 드래그·휠로 조작하세요', 'SYS');
+  });
+  $('btnBootNoCam').addEventListener('click', function(){
+    document.body.classList.add('started');
+    addLog('홀로데스크 가동 (카메라 없이)', 'SYS');
+    toast('마우스 드래그·휠로 조작하세요. 카메라 버튼으로 언제든 손 추적을 켤 수 있어요', 'ok');
+    updateTelemetry(true);
+  });
+
+  /* initial scene */
+  selectModel('reactor');
+  resetView({ modes: true, separate: false });
+  tickClock();
+  setInterval(tickClock, 500);
+
+  /* chat welcome */
+  renderChatMessage('ai', '안녕하세요, 송시율님. 자비스입니다. “자비스”라고 부르거나 아래에 질문을 입력해 주세요.');
+  renderChatMessage('sys', '⚙ AI 설정에서 무료 로컬 AI(Ollama · OpenJarvis)를 연결하면 어떤 질문에도 답해 드려요. 연결 전에도 3D 명령과 기본 대화는 바로 동작합니다.');
+
+  updateMicUI(); reflectUI(); updateTelemetry(true);
+  onResize();
+  if (window.ResizeObserver) {
+    try {
+      const ro = new ResizeObserver(function(){ updateMobileMetrics(); });
+      ro.observe($('dock')); ro.observe($('mobileBar'));
+    } catch (e) {}
+  }
+  if (document.fonts && document.fonts.ready) { try { document.fonts.ready.then(function(){ updateMobileMetrics(); }); } catch (e) {} }
+  probeAI(true);
+  setInterval(function(){ if (config.provider !== 'off' && !state.aiBusy && !chatBusy && !document.hidden) probeAI(true); }, 45000);
+
+  animate();
+}
+
+try {
+  init();
+  if (window.__JARVIS__) { window.__JARVIS__.booted = true; window.__JARVIS__.ready = true; if (window.__JARVIS__.hideOffline) window.__JARVIS__.hideOffline(); }
+} catch (err) {
+  console.error('[HoloDesk] init failed', err);
+  if (window.__JARVIS__) window.__JARVIS__.showOffline('홀로데스크 초기화 중 오류가 발생했습니다: ' + (err && err.message ? String(err.message) : String(err)), '⚠ 초기화 오류');
+}
+</script>
+</body>
+</html>
