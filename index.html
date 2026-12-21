@@ -107,7 +107,9 @@ body.cam-rear #webcam{transform:none;}
 #btnFullscreen:hover{background:rgba(24,90,140,.6); box-shadow:0 0 12px rgba(79,230,255,.35);}
 
 /* ---------- Right column (telemetry + AI + legend) ---------- */
-#rightCol{top:18px; right:18px; bottom:146px; width:300px; display:flex; flex-direction:column; gap:10px; align-items:stretch; pointer-events:none;}
+#rightCol{top:18px; right:18px; width:300px; height:calc(100vh - 18px - var(--dock-h, 92px) - 28px); display:flex; flex-direction:column; gap:10px; align-items:stretch; pointer-events:none; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(79,230,255,.3) transparent; padding-right:2px;}
+#rightCol::-webkit-scrollbar{width:5px;}
+#rightCol::-webkit-scrollbar-thumb{background:rgba(79,230,255,.28); border-radius:3px;}
 #rightCol > #infoCol{display:contents;}
 #rightCol .panel{position:relative; width:100%; pointer-events:auto; flex:none;}
 #telemetry{order:1;} #aiPanel{order:2;} #legendPanel{order:3;}
@@ -115,7 +117,7 @@ body.cam-rear #webcam{transform:none;}
 .m-sheet-close{display:none;}
 #mobileBar{display:none;}
 #telemetry{padding:12px 15px 11px;}
-.tel-row{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:3.5px 0; border-bottom:1px dashed rgba(79,230,255,.10); font-size:12px;}
+.tel-row{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:2.5px 0; border-bottom:1px dashed rgba(79,230,255,.10); font-size:12px;}
 .tel-row:last-of-type{border-bottom:none;}
 .tel-row .k{color:var(--dim); letter-spacing:.04em; white-space:nowrap; font-size:11px;}
 .tel-row .v{font-family:var(--mono); color:#c8f5ff; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:168px;}
@@ -130,7 +132,7 @@ body.cam-rear #webcam{transform:none;}
 .pill.warn{border-color:var(--am); color:var(--am); background:rgba(255,180,84,.10);}
 
 /* ---------- Voice console (bottom-left) ---------- */
-#voicePanel{left:18px; bottom:146px; width:336px; padding:12px 14px 11px;}
+#voicePanel{left:18px; bottom:calc(var(--dock-h, 92px) + 28px); width:336px; padding:12px 14px 11px;}
 .voice-top{display:flex; align-items:center; gap:8px;}
 #speechStateText{font-size:11px; color:var(--dim); letter-spacing:.05em; flex:1;}
 #btnMicToggle{display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(8,30,50,.55); color:var(--text); cursor:pointer; transition:.15s;}
@@ -181,8 +183,8 @@ body.cam-rear #webcam{transform:none;}
 .chip:hover{border-color:var(--cy); background:rgba(35,120,180,.3); color:#fff;}
 
 /* ---------- Legend (right column, bottom) ---------- */
-#legendPanel{padding:10px 13px 9px;}
-.lg-row{display:flex; align-items:flex-start; gap:9px; padding:4px 0; font-size:11.5px; line-height:1.4; color:#c6e8f7;}
+#legendPanel{padding:9px 13px 8px;}
+.lg-row{display:flex; align-items:flex-start; gap:9px; padding:3px 0; font-size:11.5px; line-height:1.4; color:#c6e8f7;}
 .lg-key{flex:none; min-width:74px; text-align:center; font-size:10.5px; padding:2px 6px; border-radius:6px; border:1px solid rgba(79,230,255,.3); color:var(--cy); background:rgba(35,168,255,.10); font-weight:700;}
 .lg-key.am{color:var(--am); border-color:rgba(255,180,84,.4); background:rgba(255,180,84,.09);}
 
@@ -463,6 +465,58 @@ body.drag-over #dropOverlay{opacity:1;}
   .settings-actions{gap:6px;}
   .settings-actions .btn, .settings-actions .btn-primary{flex:1 1 auto;}
 }
+/* ============================================================
+   v2 1차 업그레이드 — 분해 뷰 / X-Ray · 오디오 파형 HUD · 퀵 메모 ·
+   성격 모드 버튼 · 양손 제스처 범례
+   ============================================================ */
+#memoPanel{left:18px; top:118px; width:336px; padding:11px 13px 10px; max-height:246px; display:flex; flex-direction:column;}
+#memoPanel .panel-head{margin-bottom:6px;}
+#memoList{list-style:none; margin:0; padding:0 2px 0 0; overflow-y:auto; flex:1 1 auto; min-height:26px; max-height:120px; display:flex; flex-direction:column; gap:4px; scrollbar-width:thin; scrollbar-color:rgba(79,230,255,.35) transparent;}
+#memoList::-webkit-scrollbar{width:5px;}
+#memoList::-webkit-scrollbar-thumb{background:rgba(79,230,255,.3); border-radius:3px;}
+.memo-item{display:flex; align-items:flex-start; gap:6px; font-size:11.5px; line-height:1.4; color:#d9f4ff; padding:3px 5px; border-radius:7px; background:rgba(6,30,52,.45); border:1px solid rgba(79,230,255,.12);}
+.memo-item .memo-check{flex:none; width:14px; height:14px; margin-top:1px; accent-color:#4fe6ff; cursor:pointer;}
+.memo-item .memo-txt{flex:1; word-break:break-word; cursor:pointer;}
+.memo-item.done .memo-txt{color:var(--dim); text-decoration:line-through;}
+.memo-item .memo-del{flex:none; background:none; border:none; color:var(--dim); cursor:pointer; font-size:11px; padding:0 2px; line-height:1.25;}
+.memo-item .memo-del:hover{color:var(--red);}
+.memo-empty{font-size:10.5px; color:var(--dim); padding:4px 2px; line-height:1.45;}
+#memoForm{display:flex; gap:5px; margin-top:6px;}
+#memoInput{flex:1; min-width:0; padding:7px 9px; border-radius:8px; border:1px solid rgba(79,230,255,.24); background:rgba(2,14,26,.7); color:#eafcff; font-size:12px; font-family:inherit; outline:none;}
+#memoInput::placeholder{color:#5d859b;}
+#memoInput:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(79,230,255,.15), 0 0 10px rgba(79,230,255,.15);}
+#btnMemoAdd{flex:none; width:32px; display:grid; place-items:center; border-radius:8px; border:1px solid var(--line-strong); background:linear-gradient(180deg, rgba(35,168,255,.45), rgba(10,64,104,.6)); color:#fff; cursor:pointer; font-size:15px; font-weight:700;}
+#btnMemoAdd:hover{box-shadow:0 0 10px rgba(79,230,255,.35);}
+
+#wavePanel{left:50%; transform:translateX(-50%); bottom:calc(var(--dock-h, 92px) + 28px); width:344px; padding:6px 10px 7px; pointer-events:none;}
+#wavePanel .panel-head{margin-bottom:3px; font-size:9px; letter-spacing:.18em;}
+#waveState{font-family:var(--mono); font-size:9px; letter-spacing:.08em; color:var(--dim);}
+#waveState.on{color:var(--green);}
+#waveState.speak{color:var(--am);}
+#waveCanvas{display:block; width:100%; height:42px; border-radius:7px; background:rgba(2,14,26,.42); border:1px solid rgba(79,230,255,.12);}
+
+@media (max-height: 860px){
+  #memoPanel{max-height:172px;}
+  #memoList{max-height:64px;}
+}
+@media (max-width:900px){
+  #memoPanel{
+    position:fixed; left:8px; right:8px; width:auto; top:auto; max-width:620px; margin-left:auto; margin-right:auto;
+    bottom:calc(var(--m-dock-h, 124px) + 8px + env(safe-area-inset-bottom));
+    max-height:calc(100dvh - var(--m-top-h, 48px) - var(--m-dock-h, 124px) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    z-index:15; display:flex;
+    opacity:0; visibility:hidden; transform:translateY(16px); pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease, visibility .2s;
+  }
+  body.m-panel-memo #memoPanel{opacity:1; visibility:visible; transform:none; pointer-events:auto;}
+  #memoList{max-height:32dvh; -webkit-overflow-scrolling:touch;}
+  #memoInput{font-size:16px; padding:9px 10px;}
+  #wavePanel{left:50%; right:auto; width:min(300px, calc(100vw - 24px)); bottom:calc(var(--m-dock-h, 124px) + 8px + env(safe-area-inset-bottom)); padding:5px 8px 6px; z-index:12; transition:opacity .2s ease, visibility .2s;}
+  #waveCanvas{height:30px;}
+  body.m-panel-chat #wavePanel, body.m-panel-voice #wavePanel, body.m-panel-info #wavePanel, body.m-panel-memo #wavePanel{opacity:0; visibility:hidden;}
+  #actionGroup{grid-template-columns:repeat(6, minmax(0, 1fr));}
+  #actionGroup .btn .lbl{font-size:8.5px;}
+}
 @media (max-width:350px){
   .mb-dots{display:none;}
   .mb-btn span{display:none;}
@@ -521,6 +575,9 @@ body.drag-over #dropOverlay{opacity:1;}
       <button id="mBtnInfo" class="mb-btn" type="button" aria-pressed="false" aria-label="상태 패널 열기" title="상태 · 제스처 안내">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>상태</span>
       </button>
+      <button id="mBtnMemo" class="mb-btn" type="button" aria-pressed="false" aria-label="메모 패널 열기" title="퀵 메모">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/></svg><span>메모</span>
+      </button>
       <button id="mBtnInstall" class="mb-btn icon" type="button" hidden aria-label="앱으로 설치" title="앱으로 설치 (홈 화면에 추가)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 19h16"/></svg>
       </button>
@@ -569,22 +626,28 @@ body.drag-over #dropOverlay{opacity:1;}
     <div class="tel-row"><span class="k">스케일</span><span class="v" id="tScale">1.00×</span></div>
     <div class="tel-row"><span class="k">회전 (Y / X)</span><span class="v" id="tRot">0° / 0°</span></div>
     <div class="tel-row"><span class="k">AI 두뇌</span><span class="v dim" id="tAi">내장 비서</span></div>
+    <div class="tel-row"><span class="k">성격 모드</span><span class="v cy" id="tMode">기본 비서</span></div>
+    <div class="tel-row"><span class="k">구조 분석</span><span class="v dim" id="tStruct">원형</span></div>
     <div class="pills">
       <span class="pill on" id="pillHolo">홀로그램</span>
       <span class="pill" id="pillWire">와이어프레임</span>
       <span class="pill" id="pillLock">회전 잠금</span>
       <span class="pill on" id="pillSpin">자동 회전</span>
+      <span class="pill" id="pillExplode">분해</span>
+      <span class="pill" id="pillXray">X-Ray</span>
     </div>
   </div>
 
   <!-- Gesture legend (모바일에선 HOLO TELEMETRY와 함께 상태 시트에 표시) -->
   <div id="legendPanel" class="panel">
     <div class="panel-head"><span>GESTURE &amp; INPUT MAP</span><span class="ph-right"><small>손 제스처</small><button type="button" class="mini-btn m-sheet-close" data-close-panel="info" aria-label="상태 패널 닫기" title="닫기">✕</button></span></div>
-    <div class="lg-row"><span class="lg-key">오픈팜 ✋</span><span>손바닥을 움직여 모델 회전</span></div>
-    <div class="lg-row"><span class="lg-key">핀치 🤏</span><span>엄지·검지 벌리면 확대 / 오므리면 축소</span></div>
-    <div class="lg-row"><span class="lg-key">주먹 ✊</span><span>잠깐 쥐면 회전 잠금 ↔ 해제</span></div>
-    <div class="lg-row"><span class="lg-key am">브이 ✌</span><span>와이어프레임 모드 켜기/끄기</span></div>
-    <div class="lg-row"><span class="lg-key am">호출어</span><span>“자비스”라고 부르면 대화·목소리 응답</span></div>
+    <div class="lg-row"><span class="lg-key">오픈팜 ✋</span><span>손바닥으로 모델 회전</span></div>
+    <div class="lg-row"><span class="lg-key">핀치 🤏</span><span>벌려 확대 · 오므려 축소</span></div>
+    <div class="lg-row"><span class="lg-key">주먹 ✊</span><span>쥐면 회전 잠금 ↔ 해제</span></div>
+    <div class="lg-row"><span class="lg-key am">브이 ✌</span><span>와이어프레임 켜기/끄기</span></div>
+    <div class="lg-row"><span class="lg-key">양손 핀치 🤏🤏</span><span>벌려 확대 · 비틀어 회전</span></div>
+    <div class="lg-row"><span class="lg-key am">양손 ✋✋</span><span>벌리면 분해 · 모으면 조립</span></div>
+    <div class="lg-row"><span class="lg-key am">호출어</span><span>“자비스” 부르면 대화·음성 응답</span></div>
   </div>
   </div><!-- /infoCol -->
 
@@ -592,6 +655,7 @@ body.drag-over #dropOverlay{opacity:1;}
   <div id="aiPanel" class="panel">
     <div class="panel-head"><span><span class="dot" id="aiDot"></span>J.A.R.V.I.S. AI LINK</span>
       <span style="display:flex;gap:4px">
+        <button class="mini-btn" id="btnMode" title="자비스 성격 모드 전환 (기본 → 친구 → 스파르타 코치 → 밤)">MODE 기본</button>
         <button class="mini-btn on" id="btnTts" title="자비스 목소리 출력(TTS) 켜기/끄기">TTS ON</button>
         <button class="mini-btn" id="btnAiSettings" title="로컬 AI(Ollama / OpenJarvis) 설정">⚙ AI 설정</button>
         <button class="mini-btn m-sheet-close" type="button" data-close-panel="chat" aria-label="채팅 패널 닫기" title="닫기">✕</button>
@@ -607,6 +671,8 @@ body.drag-over #dropOverlay{opacity:1;}
     </form>
     <div id="chatChips">
       <button class="chip" data-say="스캔해줘">스캔해줘</button>
+      <button class="chip" data-say="분해해줘">분해해줘</button>
+      <button class="chip" data-say="엑스레이">엑스레이</button>
       <button class="chip" data-say="합쳐줘">합쳐줘</button>
       <button class="chip" data-say="오늘 뭐 하면 좋을까?">오늘 뭐 할까?</button>
       <button class="chip" data-say="너는 뭘 할 수 있어?">기능 알려줘</button>
@@ -625,8 +691,24 @@ body.drag-over #dropOverlay{opacity:1;}
         <span id="btnMicToggleLabel">MIC ON</span>
       </button>
     </div>
-    <div id="speechLive">“자비스” 호출 · “스캔” · “합쳐” · “돌려” … 이라고 말해 보세요</div>
+    <div id="speechLive">“자비스” 호출 · “스캔” · “분해” · “합쳐” · “돌려” … 이라고 말해 보세요</div>
     <ul id="voiceLog"></ul>
+  </div>
+
+  <!-- Quick notes / todo (localStorage) -->
+  <div id="memoPanel" class="panel">
+    <div class="panel-head"><span><span class="dot" id="memoDot"></span>QUICK NOTES</span><span class="ph-right"><small id="memoCount"></small><button type="button" class="mini-btn m-sheet-close" data-close-panel="memo" aria-label="메모 패널 닫기" title="닫기">✕</button></span></div>
+    <ul id="memoList"></ul>
+    <form id="memoForm" autocomplete="off">
+      <input type="text" id="memoInput" placeholder="짧은 메모… (말로: “메모해 수학 숙제”)" maxlength="120" aria-label="메모 입력">
+      <button type="submit" id="btnMemoAdd" title="메모 추가" aria-label="메모 추가">＋</button>
+    </form>
+  </div>
+
+  <!-- Audio-reactive waveform HUD -->
+  <div id="wavePanel" class="panel">
+    <div class="panel-head"><span><span class="dot" id="waveDot"></span>AUDIO SYNC</span><span class="ph-right"><span id="waveState">STANDBY</span></span></div>
+    <canvas id="waveCanvas" width="640" height="84"></canvas>
   </div>
 
   <!-- Control dock -->
@@ -678,6 +760,14 @@ body.drag-over #dropOverlay{opacity:1;}
       <button class="btn" id="btnReset" title="초기화 — 말: 초기화 (R)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4 4v4.8h4.8"/></svg>
         <span class="lbl">초기화</span>
+      </button>
+      <button class="btn" id="btnExplode" title="3D 분해 보기 (Exploded View) — 말: 분해 / 다시 모아 (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1"/><path d="M12 2.8v4.4M12 16.8v4.4M2.8 12h4.4M16.8 12h4.4M5.2 5.2l3 3M18.8 5.2l-3 3M5.2 18.8l3-3M18.8 18.8l-3-3"/></svg>
+        <span class="lbl">분해</span>
+      </button>
+      <button class="btn" id="btnXray" title="X-Ray 투시 모드 — 말: 엑스레이 (X)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.2c2.9 1.6 6.1 1.6 9 0M7.5 14.8c2.9-1.6 6.1-1.6 9 0M12 3v18"/></svg>
+        <span class="lbl">X-Ray</span>
       </button>
       <button class="btn" id="btnUpload3d" title="내 .glb / .gltf / .obj 3D 모델 불러오기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
@@ -764,7 +854,9 @@ body.drag-over #dropOverlay{opacity:1;}
     <div class="boot-feats">
       <div class="boot-feat"><span class="ic">◈</span><span><b>손 제스처 3D 조작</b> — 웹캠 위에서 손바닥 회전, 핀치 확대/축소, 주먹 잠금</span></div>
       <div class="boot-feat"><span class="ic">◉</span><span><b>한국어 음성 명령</b> — “스캔”, “합쳐”, “돌려”, “와이어프레임”, “홀로그램”</span></div>
-      <div class="boot-feat"><span class="ic">⬡</span><span><b>내장 3D 모델 4종 + 제품 결합 데모</b> — 아크 리액터 · 지구 · 3분 뚜껑컵 · 크리스탈</span></div>
+      <div class="boot-feat"><span class="ic">⬡</span><span><b>내장 3D 모델 4종 + 분해 뷰 · X-Ray · 제품 결합 데모</b> — 아크 리액터 · 지구 · 3분 뚜껑컵 · 크리스탈</span></div>
+      <div class="boot-feat"><span class="ic">◫</span><span><b>분해 뷰 · X-Ray 투시 · 양손 제스처</b> — 모델을 공중 분해해 내부 구조를 보고, 양손으로 확대·회전·분해 스크럽</span></div>
+      <div class="boot-feat"><span class="ic">〰</span><span><b>오디오 파형 HUD · 퀵 메모 · 성격 모드</b> — 발화·청취 상태에 반응하는 파형과 저장되는 메모·4가지 자비스 성격</span></div>
       <div class="boot-feat"><span class="ic">▣</span><span><b>내 모델·사진 불러오기</b> — .glb/.gltf/.obj 또는 이미지 → 홀로그램 카드</span></div>
       <div class="boot-feat"><span class="ic">✦</span><span><b>“자비스” 호출어 + AI 대화</b> — 부르면 깨어나 질문에 답하고 <b>목소리로 읽어 줌</b></span></div>
       <div class="boot-feat"><span class="ic">⌬</span><span><b>무료 로컬 AI 두뇌</b> — Ollama / OpenJarvis 연결, 꺼져 있어도 내장 비서·명령 동작</span></div>
@@ -954,7 +1046,9 @@ const state = {
   awakeUntil: 0, awaitingCommand: false,
   scanning: false, scanT: 0, busy: false,
   aiOnline: null, aiBusy: false, aiResolvedModel: null,
-  merged: false, modelLoadToken: 0
+  merged: false, modelLoadToken: 0,
+  // v2 upgrade: exploded view / x-ray / audio-driven HUD / personality mode
+  exploded: 0, explodeTarget: 0, xray: false, audioLevel: 0, mode: 'default', cameraBaseZ: 6.2
 };
 
 /* ---------------- WebGL renderer ---------------- */
@@ -972,6 +1066,16 @@ try {
   if (window.__JARVIS__) window.__JARVIS__.showOffline('이 브라우저/기기에서 WebGL을 시작하지 못했습니다. Chrome·Edge 최신 버전에서 하드웨어 가속을 켜고 다시 시도해 주세요.', '⚠ WebGL을 사용할 수 없습니다');
   throw err;
 }
+// 그래픽 컨텍스트가 잠시 끊겨도 앱이 복구되도록 처리 (모바일 백그라운드 복귀 등)
+glCanvas.addEventListener('webglcontextlost', function(e){
+  e.preventDefault();
+  addLog('WebGL 컨텍스트 손실 — 자동 복구 대기 중', 'ERR');
+  toast('그래픽 컨텍스트가 잠시 끊겼습니다 — 자동 복구를 시도합니다', 'warn');
+}, false);
+glCanvas.addEventListener('webglcontextrestored', function(){
+  addLog('WebGL 컨텍스트 복구 완료', 'SYS');
+  toast('그래픽 복구 완료', 'ok');
+}, false);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.05, 220);
@@ -1034,10 +1138,60 @@ function buildBench(){
   inner.userData.spin = 0.09;
   g.add(inner);
   g.userData.noStyle = true;
+  g.userData.matLine = matLine;
   return g;
 }
 const bench = buildBench();
 scene.add(bench);
+
+/* ---------------- v2: holographic grid floor (shader) ---------------- */
+function buildHoloFloor(){
+  const geo = new THREE.PlaneGeometry(15, 15, 1, 1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uEnergy: { value: 0 }, uScan: { value: 0 },
+      uColor: { value: new THREE.Color(0x3fd8ff) }, uAccent: { value: new THREE.Color(0xffb454) }
+    },
+    vertexShader: [
+      'varying vec2 vUv;',
+      'void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform float uTime; uniform float uEnergy; uniform float uScan;',
+      'uniform vec3 uColor; uniform vec3 uAccent;',
+      'varying vec2 vUv;',
+      'float gridLine(float v, float cells){',
+      '  float e = 0.5 - abs(fract(v * cells) - 0.5);',
+      '  return 1.0 - smoothstep(0.0, 0.028, e);',
+      '}',
+      'void main(){',
+      '  vec2 p = vUv - 0.5;',
+      '  float r = length(p) * 2.0;',
+      '  float fade = smoothstep(1.0, 0.16, r);',
+      '  float major = max(gridLine(vUv.x, 6.0), gridLine(vUv.y, 6.0));',
+      '  float minor = max(gridLine(vUv.x, 24.0), gridLine(vUv.y, 24.0)) * 0.32;',
+      '  float grid = (major + minor) * fade;',
+      '  float sweep = fract(uTime * 0.14);',
+      '  float rr = (r - sweep * 1.04) * 6.5;',
+      '  float ripple = exp(-rr * rr) * fade;',
+      '  float pr = r * 2.2;',
+      '  float pulse = exp(-pr * pr) * (0.22 + uEnergy * 0.9 + uScan * 1.2);',
+      '  vec3 col = mix(uColor, uAccent, clamp(uScan * 0.5 + ripple * 0.35, 0.0, 1.0));',
+      '  float a = grid * (0.42 + uEnergy * 0.55 + uScan * 0.65) + ripple * 0.30 + pulse * 0.45;',
+      '  gl_FragColor = vec4(col * (0.85 + grid * 0.6), a * 0.82);',
+      '}'
+    ].join('\n'),
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -2.04;
+  m.userData.noStyle = true;
+  return m;
+}
+const holoFloor = buildHoloFloor();
+scene.add(holoFloor);
+let gridScanSmooth = 0;
 
 /* ---------------- Shared textures & material helpers ---------------- */
 function makeGlowTexture(){
@@ -1177,11 +1331,36 @@ function applyAppearance(){
       const hMats = Array.isArray(o.userData.matHolo) ? o.userData.matHolo : [o.userData.matHolo];
       for (let i = 0; i < hMats.length; i++) { if (hMats[i]) hMats[i].wireframe = (mode === 'wire'); }
       for (let i = 0; i < sMats.length; i++) { if (sMats[i]) sMats[i].wireframe = false; }
-      o.material = (mode === 'solid') ? o.userData.matSolid : o.userData.matHolo;
+      let mat = (mode === 'solid') ? o.userData.matSolid : o.userData.matHolo;
+      if (state.xray) mat = xrayMaterialFor(o);
+      o.material = mat;
     }
-    if (o.userData && o.userData.holoOnly) { o.visible = (mode !== 'solid'); }
+    if (o.userData && o.userData.holoOnly && !o.userData.manualVisible) { o.visible = (mode !== 'solid' || state.xray); }
   });
   if (typeof reflectUI === 'function') reflectUI();
+}
+
+/* X-Ray 투시 모드: 메시를 거의 투명한 유리·발광 와이어 감각으로 바꿔 내부 파츠가 비치게 한다 */
+function xrayMaterialFor(o){
+  if (!o.userData.matXray) {
+    const src = o.userData.matHolo || o.userData.matSolid;
+    const srcs = Array.isArray(src) ? src : [src];
+    const made = srcs.map(function(m){
+      if (!m) return m;
+      let x;
+      try { x = m.clone(); } catch (e) { x = m; }
+      x.transparent = true;
+      x.opacity = 0.13;
+      x.depthWrite = false;
+      x.side = THREE.DoubleSide;
+      x.wireframe = false;
+      if (x.emissive && x.emissive.setHex) { x.emissive.setHex(0x66e8ff); x.emissiveIntensity = Math.max(x.emissiveIntensity || 0, 1.9); }
+      if (x.color && x.color.setHex && !x.map) x.color.setHex(0x8feaff);
+      return x;
+    });
+    o.userData.matXray = Array.isArray(src) ? made : made[0];
+  }
+  return o.userData.matXray;
 }
 
 /* Dispose all geometries/materials/textures under a removed model. */
@@ -1192,6 +1371,7 @@ function disposeObject(root){
     if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ if (m) mats.add(m); }); }
     if (o.userData && o.userData.matSolid) { (Array.isArray(o.userData.matSolid) ? o.userData.matSolid : [o.userData.matSolid]).forEach(function(m){ if (m) mats.add(m); }); }
     if (o.userData && o.userData.matHolo) { (Array.isArray(o.userData.matHolo) ? o.userData.matHolo : [o.userData.matHolo]).forEach(function(m){ if (m) mats.add(m); }); }
+    if (o.userData && o.userData.matXray) { (Array.isArray(o.userData.matXray) ? o.userData.matXray : [o.userData.matXray]).forEach(function(m){ if (m) mats.add(m); }); }
   });
   mats.forEach(function(m){
     ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'].forEach(function(k){
@@ -1200,6 +1380,105 @@ function disposeObject(root){
     });
     try { m.dispose(); } catch (e) {}
   });
+}
+
+/* ---------------- v2: Exploded View (파츠 분해) & X-Ray 투시 ---------------- */
+function exVec(obj, x, y, z){ if (obj && obj.userData) obj.userData.explodeVec = [x || 0, y || 0, z || 0]; return obj; }
+function exRadial(obj, amount){
+  if (!obj || !obj.userData) return obj;
+  const p = obj.position;
+  const len = Math.hypot(p.x, p.y, p.z);
+  if (len < 1e-4) { obj.userData.explodeVec = [0, amount, 0]; return obj; }
+  obj.userData.explodeVec = [p.x / len * amount, p.y / len * amount, p.z / len * amount];
+  return obj;
+}
+function exScale(obj, mul){ if (obj && obj.userData) obj.userData.explodeScale = mul; return obj; }
+
+/* 각 파츠(메시·라인)의 분해 이동 벡터를 계산해 model.explodeParts 에 저장한다.
+   - 빌더에서 exVec()로 지정한 파츠는 그 벡터를 그대로 사용
+   - 나머지는 조립 중심 → 파츠 중심 방향으로 방사형 이동 (로드한 .glb/.obj 모델도 자동 지원) */
+function setupExplode(model){
+  if (!model || !model.group) return;
+  model.explodeParts = [];
+  const grp = model.group;
+  grp.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(grp);
+  if (box.isEmpty()) return;
+  const centerW = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const radius = Math.max(0.6, Math.max(size.x, size.y, size.z) * 0.5);
+  const list = [];
+  grp.traverse(function(o){
+    if (!(o.isMesh || o.isLine || o.isLineSegments)) return;
+    if (o.userData && o.userData.noExplode) return;
+    // 메시에 붙은 엣지·자식 라인은 부모 메시를 따라 움직이므로 제외
+    if (o.parent && o.parent.userData && o.parent.userData.matSolid) return;
+    list.push(o);
+  });
+  list.forEach(function(o, idx){
+    let vec;
+    if (o.userData && o.userData.explodeVec) {
+      vec = new THREE.Vector3(o.userData.explodeVec[0], o.userData.explodeVec[1], o.userData.explodeVec[2]);
+    } else {
+      const pc = new THREE.Vector3();
+      if (o.geometry) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        if (o.geometry.boundingBox) pc.copy(o.geometry.boundingBox.getCenter(new THREE.Vector3()));
+      }
+      o.updateMatrixWorld(true);
+      pc.applyMatrix4(o.matrixWorld);
+      const dirW = pc.sub(centerW);
+      dirW.y *= 0.9;
+      if (o.parent) {
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.parent.matrixWorld)).invert();
+        dirW.applyQuaternion(q);
+      }
+      const dl = dirW.length();
+      if (dl < radius * 0.06) {
+        // 중심에 놓인 링·코어·레이어: 황금각 팬 방향으로 결정적 분산
+        const a = idx * 2.399963 + 0.7;
+        const zdir = (idx % 2 === 0) ? 1 : -1;
+        dirW.set(Math.cos(a) * 0.55, Math.sin(a) * 0.55, zdir * 0.85);
+        vec = dirW.normalize().multiplyScalar(radius * 0.34);
+      } else {
+        const mag = clamp(radius * 0.22 + dl * 0.34, 0.35, 1.15);
+        vec = dirW.normalize().multiplyScalar(mag);
+      }
+    }
+    const part = { obj: o, base: o.position.clone(), vec: vec };
+    if (o.userData && o.userData.explodeScale) { part.baseScale = o.scale.clone(); part.scaleMul = o.userData.explodeScale; }
+    model.explodeParts.push(part);
+  });
+  model.applyExplode = function(t){
+    const c = clamp(t, 0, 1);
+    const e = easeInOut(c);
+    for (let i = 0; i < model.explodeParts.length; i++) {
+      const p = model.explodeParts[i];
+      p.obj.position.set(p.base.x + p.vec.x * e, p.base.y + p.vec.y * e, p.base.z + p.vec.z * e);
+      if (p.baseScale && p.scaleMul) p.obj.scale.set(p.baseScale.x * (1 + (p.scaleMul - 1) * e), p.baseScale.y * (1 + (p.scaleMul - 1) * e), p.baseScale.z * (1 + (p.scaleMul - 1) * e));
+    }
+    if (typeof model.onExplode === 'function') model.onExplode(e, c);
+  };
+  model.applyExplode(state.exploded);
+}
+
+function setExplodeCmd(on, src){
+  const next = on ? 1 : 0;
+  const was = state.explodeTarget > 0.5;
+  state.explodeTarget = next;
+  if (was === !!on) return false;
+  addLog(on ? '분해 뷰 ON — ' + state.modelName + ' 파츠를 공중 분해' : '분해 뷰 OFF — 원형으로 복귀', src || 'UI');
+  reflectUI();
+  return true;
+}
+function toggleExplode(src){ return setExplodeCmd(!(state.explodeTarget > 0.5), src); }
+function toggleXray(src){
+  state.xray = !state.xray;
+  applyAppearance();
+  if (currentModel && typeof currentModel.applyExplode === 'function') currentModel.applyExplode(state.exploded);
+  addLog('X-Ray 투시 ' + (state.xray ? 'ON — 내부 구조 표시' : 'OFF'), src || 'UI');
+  reflectUI();
+  return state.xray;
 }
 
 /* ---------------- Log, toast & progress banner ---------------- */
@@ -1251,7 +1530,9 @@ function updateMobileMetrics(){
   const root = document.documentElement;
   const mobile = isMobileViewport();
   const dock = $('dock'), bar = $('mobileBar');
-  const dh = (mobile && dock) ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+  const dhAll = dock ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+  root.style.setProperty('--dock-h', dhAll + 'px');
+  const dh = (mobile && dock) ? dhAll : 0;
   const th = (mobile && bar) ? Math.ceil(bar.getBoundingClientRect().height) : 0;
   root.style.setProperty('--m-dock-h', dh + 'px');
   root.style.setProperty('--m-top-h', th + 'px');
@@ -1265,6 +1546,7 @@ function onResize(){
   camera.aspect = aspect;
   // 세로 화면(폰)에서는 3D 모델이 좌우로 잘리지 않도록 카메라를 살짝 뒤로 물린다
   camera.position.z = aspect < 0.8 ? 6.2 * Math.min(1.6, Math.max(1, 0.78 / aspect)) : 6.2;
+  state.cameraBaseZ = camera.position.z;
   camera.updateProjectionMatrix();
   const hc = $('handCanvas');
   hc.width = Math.floor(w * dpr);
@@ -1324,13 +1606,13 @@ function buildReactor(){
   const glowP = pairMat({ color: 0xd9fbff, emissive: 0x4fe6ff, emissiveIntensity: 2.2, metalness: 0.2, roughness: 0.2, holoColor: 0x1a7ea6, holoEmissive: 0x9af4ff, holoIntensity: 3.2, holoOpacity: 0.88 });
   const amberP = pairMat({ color: 0xffb454, emissive: 0xff8a1f, emissiveIntensity: 1.0, metalness: 0.4, roughness: 0.3, holoColor: 0x6b3a08, holoEmissive: 0xffb454, holoIntensity: 1.6, holoOpacity: 0.72 });
 
-  const outer = addStyled(g, new THREE.TorusGeometry(1.16, 0.085, 22, 96), metalP);
+  const outer = exVec(addStyled(g, new THREE.TorusGeometry(1.16, 0.085, 22, 96), metalP), 0, 1.25, 0.5);
   addEdges(outer, 0x9df3ff, 0.32, 30);
-  const midRing = addStyled(g, new THREE.TorusGeometry(0.82, 0.05, 16, 80), darkP);
-  const amberRing = addStyled(g, new THREE.TorusGeometry(1.34, 0.016, 10, 96), amberP);
+  const midRing = exVec(addStyled(g, new THREE.TorusGeometry(0.82, 0.05, 16, 80), darkP), 0, 0, -1.0);
+  const amberRing = exVec(addStyled(g, new THREE.TorusGeometry(1.34, 0.016, 10, 96), amberP), 0, -1.25, 0.4);
 
-  const core = addStyled(g, new THREE.SphereGeometry(0.42, 40, 28), glowP);
-  const coreInner = addStyled(g, new THREE.IcosahedronGeometry(0.26, 1), glowP);
+  const core = exVec(addStyled(g, new THREE.SphereGeometry(0.42, 40, 28), glowP), 0, 0, 0);
+  const coreInner = exVec(addStyled(g, new THREE.IcosahedronGeometry(0.26, 1), glowP), 0, 0, 1.2);
   coreInner.rotation.z = 0.4;
 
   const coils = new THREE.Group(); g.add(coils);
@@ -1338,22 +1620,22 @@ function buildReactor(){
   const capGeo = new THREE.SphereGeometry(0.055, 12, 10);
   for (let i = 0; i < 10; i++) {
     const a = i / 10 * Math.PI * 2;
-    const coil = addStyled(coils, coilGeo, darkP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0], [0, 0, a - Math.PI / 2]);
+    const coil = exRadial(addStyled(coils, coilGeo, darkP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0], [0, 0, a - Math.PI / 2]), 0.78);
     addEdges(coil, 0x7fe9ff, 0.3, 40);
-    addStyled(coils, capGeo, glowP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0.12]);
+    exRadial(addStyled(coils, capGeo, glowP, [Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0.12]), 0.78);
   }
 
   const ticks = new THREE.Group(); g.add(ticks);
   const tickGeo = new THREE.BoxGeometry(0.035, 0.11, 0.03);
   for (let i = 0; i < 36; i++) {
     const a = i / 36 * Math.PI * 2;
-    addStyled(ticks, tickGeo, i % 3 === 0 ? amberP : glowP, [Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0], [0, 0, a - Math.PI / 2]);
+    exRadial(addStyled(ticks, tickGeo, i % 3 === 0 ? amberP : glowP, [Math.cos(a) * 1.56, Math.sin(a) * 1.56, 0], [0, 0, a - Math.PI / 2]), 0.6);
   }
 
-  const halo1 = addCircleLine(g, 1.74, 0x6fe8ff, 0.55, 120);
-  const halo2 = addCircleLine(g, 1.92, 0xffb454, 0.35, 120);
+  const halo1 = exVec(addCircleLine(g, 1.74, 0x6fe8ff, 0.55, 120), 0, 0, -0.7);
+  const halo2 = exVec(addCircleLine(g, 1.92, 0xffb454, 0.35, 120), 0, 0, -0.9);
   halo1.position.z = -0.12; halo2.position.z = -0.2;
-  const beam = addCircleLine(g, 1.16, 0xbef7ff, 0.5, 96);
+  const beam = exVec(addCircleLine(g, 1.16, 0xbef7ff, 0.5, 96), 0, 0, 1.05);
   beam.position.z = 0.075;
 
   const glow = makeGlowSprite(0x45dcff, 4.8, 0.55); g.add(glow);
@@ -1445,7 +1727,7 @@ function buildEarth(){
   const tex = makeEarthTexture();
   const earthSolid = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0.08, emissive: 0x0a2740, emissiveMap: tex, emissiveIntensity: 0.38 });
   const earthHolo = new THREE.MeshStandardMaterial({ map: tex, color: 0xbfefff, roughness: 0.4, metalness: 0.1, emissive: 0x2ad4ff, emissiveMap: tex, emissiveIntensity: 0.95, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(1.26, 64, 48), earthSolid);
+  const earth = exVec(new THREE.Mesh(new THREE.SphereGeometry(1.26, 64, 48), earthSolid), 0, 0, 0);
   earth.userData.matSolid = earthSolid; earth.userData.matHolo = earthHolo;
   g.add(earth);
 
@@ -1462,9 +1744,19 @@ function buildEarth(){
     fragmentShader: 'uniform vec3 uColor; uniform float uPower; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uPower); gl_FragColor = vec4(uColor * f, f); }',
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide
   });
-  const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.46, 48, 32), atmoMat);
+  const atmo = exVec(new THREE.Mesh(new THREE.SphereGeometry(1.46, 48, 32), atmoMat), 0, 0, 0);
   atmo.userData.noStyle = true;
   g.add(atmo);
+
+  // v2: 내부 핵(지각·맨틀) — 분해 뷰·X-Ray에서만 보인다
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const earthCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), coreMat);
+  earthCore.userData.noStyle = true; earthCore.userData.manualVisible = true; earthCore.userData.noExplode = true; earthCore.visible = false;
+  g.add(earthCore);
+  const innerMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const innerCore = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), innerMat);
+  innerCore.userData.noStyle = true; innerCore.userData.manualVisible = true; innerCore.userData.noExplode = true; innerCore.visible = false;
+  g.add(innerCore);
 
   const orbitDefs = [
     { r: 1.86, tx: 1.15, tz: 0.25, sp: 0.55, sat: 0.075, col: 0x5fe8ff, phase: 0.0 },
@@ -1476,20 +1768,31 @@ function buildEarth(){
     const wrap = new THREE.Group();
     wrap.rotation.x = o.tx; wrap.rotation.z = o.tz;
     g.add(wrap);
-    const ringLine = addCircleLine(wrap, o.r, o.col, 0.55, 128, true);
+    const ringLine = exVec(addCircleLine(wrap, o.r, o.col, 0.55, 128, true), 0, 0, 0.85);
     ringLine.userData.holoOnly = false; // orbit ring is part of the model in every mode
     const pivot = new THREE.Group(); wrap.add(pivot);
     const satP = pairMat({ color: o.col, metalness: 0.3, roughness: 0.25, emissive: o.col, emissiveIntensity: 1.5, holoColor: 0x08283e, holoEmissive: o.col, holoIntensity: 2.4, holoOpacity: 0.85 });
     const sat = addStyled(pivot, new THREE.SphereGeometry(o.sat, 16, 12), satP);
     sat.position.x = o.r;
+    exVec(sat, 0.95, 0, 0);
     orbits.push({ wrap: wrap, pivot: pivot, speed: o.sp, phase: o.phase, ring: ringLine });
   });
 
   return {
     group: g,
+    onExplode: function(e){
+      const v = Math.max(e, state.xray ? 0.85 : 0);
+      earthCore.visible = v > 0.02; innerCore.visible = v > 0.02;
+      coreMat.opacity = 0.75 * v; innerMat.opacity = 0.95 * v;
+      earthSolid.transparent = e > 0.01; earthSolid.opacity = lerp(1, 0.26, e);
+      earthHolo.opacity = lerp(0.72, 0.2, e);
+    },
     update: function(dt, t){
       earth.rotation.y += dt * 0.14;
       atmo.scale.setScalar(1 + Math.sin(t * 1.6) * 0.012);
+      earthCore.rotation.y += dt * 0.6; earthCore.rotation.x += dt * 0.25;
+      innerCore.rotation.y -= dt * 1.1;
+      innerCore.scale.setScalar(1 + Math.sin(t * 4) * 0.08);
       for (let i = 0; i < orbits.length; i++) {
         const o = orbits[i];
         o.pivot.rotation.y = t * o.speed + o.phase;
@@ -1542,10 +1845,10 @@ function buildCupHourglass(){
 
   /* ---- Part A: cup noodle ---- */
   const cup = new THREE.Group(); g.add(cup);
-  const body = addStyled(cup, new THREE.CylinderGeometry(0.78, 0.58, 1.35, 56, 1, false), creamP);
+  const body = exVec(addStyled(cup, new THREE.CylinderGeometry(0.78, 0.58, 1.35, 56, 1, false), creamP), 0, -0.5, 0);
   addEdges(body, 0x8ff3ff, 0.18, 45);
-  addStyled(cup, new THREE.TorusGeometry(0.78, 0.042, 12, 64), creamP, [0, 0.675, 0], [Math.PI / 2, 0, 0]);
-  addStyled(cup, new THREE.TorusGeometry(0.585, 0.03, 10, 56), metalP, [0, -0.675, 0], [Math.PI / 2, 0, 0]);
+  exVec(addStyled(cup, new THREE.TorusGeometry(0.78, 0.042, 12, 64), creamP, [0, 0.675, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0.1);
+  exVec(addStyled(cup, new THREE.TorusGeometry(0.585, 0.03, 10, 56), metalP, [0, -0.675, 0], [Math.PI / 2, 0, 0]), 0, -0.85, 0);
 
   const bandTex = makeCupBandTexture();
   const bandSolid = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.55, metalness: 0.05 });
@@ -1553,14 +1856,15 @@ function buildCupHourglass(){
   const band = new THREE.Mesh(new THREE.CylinderGeometry(0.742, 0.666, 0.52, 40, 1, true, -0.62, 1.24), bandSolid);
   band.position.y = 0.04;
   band.userData.matSolid = bandSolid; band.userData.matHolo = bandHolo;
+  exVec(band, 0, -0.08, 0.52);
   cup.add(band);
 
-  const lid = addStyled(cup, new THREE.CylinderGeometry(0.835, 0.835, 0.055, 56), creamP, [0, 0.725, 0]);
+  const lid = exVec(addStyled(cup, new THREE.CylinderGeometry(0.835, 0.835, 0.055, 56), creamP, [0, 0.725, 0]), 0, 0.55, 0.15);
   addEdges(lid, 0x8ff3ff, 0.2, 40);
-  addStyled(cup, new THREE.TorusGeometry(0.835, 0.022, 8, 72), redP, [0, 0.725, 0], [Math.PI / 2, 0, 0]);
-  addStyled(cup, new THREE.BoxGeometry(0.26, 0.03, 0.14), redP, [0.58, 0.762, 0.1], [0, 0.3, 0]);
-  const dockRing = addStyled(cup, new THREE.TorusGeometry(0.5, 0.022, 8, 56), amberP, [0, 0.757, 0], [Math.PI / 2, 0, 0]);
-  const dockRing2 = addStyled(cup, new THREE.TorusGeometry(0.4, 0.012, 8, 48), metalP, [0, 0.76, 0], [Math.PI / 2, 0, 0]);
+  exVec(addStyled(cup, new THREE.TorusGeometry(0.835, 0.022, 8, 72), redP, [0, 0.725, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0.15);
+  exVec(addStyled(cup, new THREE.BoxGeometry(0.26, 0.03, 0.14), redP, [0.58, 0.762, 0.1], [0, 0.3, 0]), 0.42, 0.55, 0.2);
+  const dockRing = exVec(addStyled(cup, new THREE.TorusGeometry(0.5, 0.022, 8, 56), amberP, [0, 0.757, 0], [Math.PI / 2, 0, 0]), 0, 0.92, 0.28);
+  const dockRing2 = exVec(addStyled(cup, new THREE.TorusGeometry(0.4, 0.012, 8, 48), metalP, [0, 0.76, 0], [Math.PI / 2, 0, 0]), 0, 0.92, 0.28);
 
   const lblCup = makeLabelSprite('A. 컵라면', 'CUP NOODLE · PART 01');
   lblCup.position.set(0, -0.98, 0.25); lblCup.scale.set(1.75, 0.4375, 1);
@@ -1568,22 +1872,22 @@ function buildCupHourglass(){
 
   /* ---- Part B: 3-minute hourglass module ---- */
   const timer = new THREE.Group(); g.add(timer);
-  addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, 0.46, 0]);
-  addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, -0.46, 0]);
-  addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, 0.46, 0], [Math.PI / 2, 0, 0]);
-  addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, -0.46, 0], [Math.PI / 2, 0, 0]);
+  exVec(addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, 0.46, 0]), 0, 0.55, 0);
+  exVec(addStyled(timer, new THREE.CylinderGeometry(0.44, 0.44, 0.055, 40), metalP, [0, -0.46, 0]), 0, -0.55, 0);
+  exVec(addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, 0.46, 0], [Math.PI / 2, 0, 0]), 0, 0.55, 0);
+  exVec(addStyled(timer, new THREE.TorusGeometry(0.44, 0.022, 8, 48), amberP, [0, -0.46, 0], [Math.PI / 2, 0, 0]), 0, -0.55, 0);
   for (let i = 0; i < 3; i++) {
     const a = i / 3 * Math.PI * 2 + Math.PI / 6;
-    addStyled(timer, new THREE.CylinderGeometry(0.032, 0.032, 0.86, 10), metalP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]);
+    exRadial(addStyled(timer, new THREE.CylinderGeometry(0.032, 0.032, 0.86, 10), metalP, [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), 0.42);
   }
-  const topCone = addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, 0.2, 0], [0, 0, Math.PI]);
-  const botCone = addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, -0.2, 0]);
+  const topCone = exVec(addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, 0.2, 0], [0, 0, Math.PI]), 0, 0.3, 0);
+  const botCone = exVec(addStyled(timer, new THREE.ConeGeometry(0.31, 0.39, 36, 1, true), glassP, [0, -0.2, 0]), 0, -0.3, 0);
   addEdges(topCone, 0xaef6ff, 0.4, 60);
   addEdges(botCone, 0xaef6ff, 0.4, 60);
 
-  const sandTop = addStyled(timer, new THREE.ConeGeometry(0.24, 0.2, 24), amberP, [0, 0.245, 0], [0, 0, Math.PI]);
-  const sandBot = addStyled(timer, new THREE.ConeGeometry(0.2, 0.19, 24), amberP, [0, -0.29, 0]);
-  const stream = addStyled(timer, new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), amberP, [0, 0, 0]);
+  const sandTop = exVec(addStyled(timer, new THREE.ConeGeometry(0.24, 0.2, 24), amberP, [0, 0.245, 0], [0, 0, Math.PI]), 0, 0.2, 0);
+  const sandBot = exVec(addStyled(timer, new THREE.ConeGeometry(0.2, 0.19, 24), amberP, [0, -0.29, 0]), 0, -0.16, 0);
+  const stream = exVec(addStyled(timer, new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), amberP, [0, 0, 0]), 0, 0, 0);
   const sandGlow = makeGlowSprite(0xffb454, 1.25, 0.35); sandGlow.position.y = -0.22; timer.add(sandGlow);
 
   const lblTimer = makeLabelSprite('B. 3분 모래시계', 'HOURGLASS MODULE · PART 02', '#ffb454');
@@ -1600,6 +1904,7 @@ function buildCupHourglass(){
   const guideMat = new THREE.LineDashedMaterial({ color: 0x6fe8ff, dashSize: 0.085, gapSize: 0.06, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
   const guide = new THREE.Line(guideGeo, guideMat);
   guide.userData.noStyle = true;
+  guide.userData.noExplode = true;
   g.add(guide);
 
   /* animation state: t = 0 separated → 1 docked */
@@ -1667,14 +1972,15 @@ function buildCrystal(){
   const cyanP = pairMat({ color: 0x6fe4ff, metalness: 0.4, roughness: 0.18, emissive: 0x1f9fd6, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x0c4566, holoEmissive: 0x6feaff, holoIntensity: 1.5, holoOpacity: 0.58 });
   const amberP = pairMat({ color: 0xffb454, metalness: 0.4, roughness: 0.25, emissive: 0xd97410, emissiveIntensity: 0.7, flatShading: true, holoColor: 0x6b3a08, holoEmissive: 0xffc266, holoIntensity: 1.5, holoOpacity: 0.62 });
 
-  const main = addStyled(g, new THREE.IcosahedronGeometry(1.08, 0), crystalP);
+  const main = exVec(addStyled(g, new THREE.IcosahedronGeometry(1.08, 0), crystalP), 0, 0, -0.75);
   addEdges(main, 0xaef6ff, 0.85, 1);
-  const core = addStyled(g, new THREE.OctahedronGeometry(0.52, 0), coreP);
+  const core = exVec(addStyled(g, new THREE.OctahedronGeometry(0.52, 0), coreP), 0, 0, 0.5);
   addEdges(core, 0xffffff, 0.5, 1);
 
   const cageGeo = new THREE.EdgesGeometry(new THREE.DodecahedronGeometry(1.46, 0));
   const cage = new THREE.LineSegments(cageGeo, new THREE.LineBasicMaterial({ color: 0xb98bff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
   cage.userData.noStyle = true; cage.userData.holoOnly = true;
+  exVec(cage, 0, 0, -0.2); exScale(cage, 1.45);
   g.add(cage);
 
   const shards = new THREE.Group(); g.add(shards);
@@ -1687,7 +1993,7 @@ function buildCrystal(){
   ];
   const shardMeshes = [];
   shardDefs.forEach(function(sd, i){
-    const m = addStyled(shards, new THREE.OctahedronGeometry(sd.s, 0), sd.m, [Math.cos(sd.a) * sd.r, sd.y, Math.sin(sd.a) * sd.r]);
+    const m = exRadial(addStyled(shards, new THREE.OctahedronGeometry(sd.s, 0), sd.m, [Math.cos(sd.a) * sd.r, sd.y, Math.sin(sd.a) * sd.r]), 0.55);
     m.scale.set(0.8, 1.9 + (i % 3) * 0.35, 0.8);
     m.rotation.set(sd.a, sd.a * 0.7, sd.a * 0.3);
     addEdges(m, 0xdff8ff, 0.45, 1);
@@ -1698,8 +2004,8 @@ function buildCrystal(){
     shardMeshes.push(m);
   });
 
-  const ringA = addCircleLine(g, 1.95, 0x6fe8ff, 0.42, 128); ringA.userData.holoOnly = false; ringA.rotation.x = 1.15; ringA.rotation.z = 0.2;
-  const ringB = addCircleLine(g, 2.2, 0xb98bff, 0.32, 128); ringB.userData.holoOnly = false; ringB.rotation.x = 1.4; ringB.rotation.z = -0.5;
+  const ringA = exVec(addCircleLine(g, 1.95, 0x6fe8ff, 0.42, 128), 0, 0.85, 0.2); ringA.userData.holoOnly = false; ringA.rotation.x = 1.15; ringA.rotation.z = 0.2;
+  const ringB = exVec(addCircleLine(g, 2.2, 0xb98bff, 0.32, 128), 0, -0.85, 0.2); ringB.userData.holoOnly = false; ringB.rotation.x = 1.4; ringB.rotation.z = -0.5;
 
   const glow = makeGlowSprite(0x4fd8ff, 4.4, 0.42); g.add(glow);
 
@@ -1756,7 +2062,9 @@ function selectModel(key, opts){
   currentModel = built;
   state.modelKey = def.key; state.modelName = def.name; state.merged = false;
   if (!opts.keepView) resetView({ modes: false, separate: false });
+  state.explodeTarget = 0; state.exploded = 0;
   applyAppearance();
+  setupExplode(built);
   refreshModelUI();
   return true;
 }
@@ -1801,10 +2109,35 @@ const scanFx = (function(){
   const mat = new THREE.MeshBasicMaterial({ color: 0x6fe6ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.018, 8, 128), mat); ring1.rotation.x = Math.PI / 2; grp.add(ring1);
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.01, 8, 96), mat); ring2.rotation.x = Math.PI / 2; grp.add(ring2);
+  const ring3 = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.006, 8, 128), mat); ring3.rotation.x = Math.PI / 2; grp.add(ring3);
+  // v2: 스캔 레이저 십자선(링과 함께 회전하며 훑는 레이저 빔)
+  const laserMat = new THREE.MeshBasicMaterial({ color: 0xaef6ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const laserA = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.035), laserMat); laserA.rotation.x = -Math.PI / 2; grp.add(laserA);
+  const laserB = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.02), laserMat); laserB.rotation.x = -Math.PI / 2; laserB.rotation.z = Math.PI / 2; grp.add(laserB);
   const glowMat = new THREE.MeshBasicMaterial({ color: 0x35d0ff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const disc = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.08, 96), glowMat); disc.rotation.x = -Math.PI / 2; grp.add(disc);
   const sheet = new THREE.Mesh(new THREE.CircleGeometry(1.94, 64), glowMat); sheet.rotation.x = -Math.PI / 2; grp.add(sheet);
-  return { grp: grp, mat: mat, glowMat: glowMat };
+  // v2: 바닥에서 스캔 평면까지 솟는 수직 레이저 기둥 4개
+  const beams = new THREE.Group(); beams.visible = false; scene.add(beams);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x8ff3ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beamGeo = new THREE.CylinderGeometry(0.014, 0.014, 1, 6, 1, true);
+  const beamDefs = [[2.3, 0], [-2.3, 0], [0, 2.3], [0, -2.3]];
+  const beamList = [];
+  beamDefs.forEach(function(bd){ const b = new THREE.Mesh(beamGeo, beamMat); b.position.set(bd[0], -1, bd[1]); beams.add(b); beamList.push(b); });
+  // v2: 상승하는 스캔 스파크 입자
+  const SPARKS = 90;
+  const sparkPos = new Float32Array(SPARKS * 3);
+  const sparkSeed = [];
+  for (let i = 0; i < SPARKS; i++) {
+    const a = Math.random() * Math.PI * 2, r = 1.55 + Math.random() * 0.8;
+    sparkSeed.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, off: Math.random(), sp: 0.5 + Math.random() * 0.9 });
+    sparkPos[i * 3] = sparkSeed[i].x; sparkPos[i * 3 + 1] = -2; sparkPos[i * 3 + 2] = sparkSeed[i].z;
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+  const sparkMat = new THREE.PointsMaterial({ color: 0x9ff4ff, size: 0.06, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sparks = new THREE.Points(sparkGeo, sparkMat); sparks.visible = false; scene.add(sparks);
+  return { grp: grp, mat: mat, glowMat: glowMat, laserMat: laserMat, beams: beams, beamList: beamList, beamMat: beamMat, sparks: sparks, sparkGeo: sparkGeo, sparkSeed: sparkSeed, sparkMat: sparkMat };
 })();
 
 function startScan(src){
@@ -1980,7 +2313,9 @@ function loadImageAsCard(file){
       currentModel = def;
       state.modelKey = 'card'; state.modelName = def.name; state.merged = false;
       resetView({ modes: false, separate: false });
+      state.explodeTarget = 0; state.exploded = 0;
       applyAppearance();
+      setupExplode(def);
       refreshModelUI();
       addLog('이미지 → 홀로그램 카드 생성: ' + file.name, 'SYS');
       toast('홀로그램 카드가 생성되었습니다 — 손이나 마우스로 돌려 보세요', 'ok');
@@ -2091,7 +2426,9 @@ function loadModelFromFiles(files, mainFile){
       currentModel = def;
       state.modelKey = 'custom'; state.modelName = def.name; state.merged = false;
       resetView({ modes: false, separate: false });
+      state.explodeTarget = 0; state.exploded = 0;
       applyAppearance();
+      setupExplode(def);
       refreshModelUI();
       hideProgress();
       addLog('3D 모델 로드 완료: ' + mainFile.name, 'SYS');
@@ -2150,7 +2487,41 @@ const AI_PRESETS = {
     urlHelp: '사용 안 함: 대화는 내장 비서가 처리하고 3D 명령은 그대로 동작합니다.', modelHelp: ''
   }
 };
-function defaultConfig(){ return { provider: 'ollama', url: AI_PRESETS.ollama.url, model: AI_PRESETS.ollama.model, tts: true, rate: 1.05 }; }
+/* ---------------- v2: Personality / mode presets ---------------- */
+const MODES = {
+  default: {
+    key: 'default', label: '기본 비서', short: '기본', pitch: 0.95, rateMul: 1.0, volume: 1,
+    persona: '말투: 항상 한국어로, 정중하고 다정하며 간결하게 1~3문장(최대 120자 안팎)으로 말한다.',
+    greeting: function(){ return '안녕하세요, 사용자님. 자비스입니다. 무엇을 도와드릴까요?'; },
+    wake: '네, 부르셨습니까? 무엇을 도와드릴까요?',
+    thanks: '언제든지요, 사용자님.'
+  },
+  friendly: {
+    key: 'friendly', label: '친구 모드', short: '친구', pitch: 1.08, rateMul: 1.06, volume: 1,
+    persona: '말투: 친한 친구처럼 편하고 발랄하게 반말로, 유머를 살짝 섞어 1~3문장으로 말한다.',
+    greeting: function(){ return '어, 왔어? 자비스다. 오늘은 뭐 도와줄까?'; },
+    wake: '왜, 불렀어?',
+    thanks: '별말씀을요!'
+  },
+  coach: {
+    key: 'coach', label: '스파르타 코치', short: '코치', pitch: 0.82, rateMul: 1.1, volume: 1,
+    persona: '말투: 엄격한 훈련 교관처럼 짧고 단호하게 명령조로 말하며, 미루지 말고 바로 하도록 몰아붙인다. 1~2문장.',
+    greeting: function(){ return '스파르타 코치 모드다. 지금 할 일부터 말해라.'; },
+    wake: '말해라.',
+    thanks: '고맙다는 말은 결과로 증명해라.'
+  },
+  night: {
+    key: 'night', label: '밤 모드', short: '밤', pitch: 0.9, rateMul: 0.92, volume: 0.45,
+    persona: '말투: 늦은 밤 조용히 속삭이듯 부드럽고 차분하게, 짧은 1~2문장으로 말한다.',
+    greeting: function(){ return '조용히 도와드릴게요. 필요할 때만 부르세요.'; },
+    wake: '네… 말씀하세요.',
+    thanks: '천천히 쉬세요.'
+  }
+};
+const MODE_KEYS = ['default', 'friendly', 'coach', 'night'];
+function currentMode(){ return MODES[config.mode] || MODES.default; }
+
+function defaultConfig(){ return { provider: 'ollama', url: AI_PRESETS.ollama.url, model: AI_PRESETS.ollama.model, tts: true, rate: 1.05, mode: 'default' }; }
 let config = defaultConfig();
 try {
   const raw = localStorage.getItem(LS_CFG);
@@ -2158,6 +2529,23 @@ try {
 } catch (e) {}
 function saveConfig(){ try { localStorage.setItem(LS_CFG, JSON.stringify(config)); } catch (e) {} }
 state.ttsOn = config.tts !== false;
+state.mode = MODES[config.mode] ? config.mode : 'default';
+
+function setMode(key, src){
+  const m = MODES[key];
+  if (!m) return false;
+  const changed = config.mode !== key;
+  config.mode = key; state.mode = key; saveConfig();
+  addLog('성격 모드 → ' + m.label, src || 'UI');
+  if (changed && state.ttsOn && src === 'UI') speak(m.greeting());
+  updateWaveStateUI();
+  reflectUI();
+  return true;
+}
+function cycleMode(src){
+  const i = MODE_KEYS.indexOf(config.mode);
+  return setMode(MODE_KEYS[(i + 1) % MODE_KEYS.length], src || 'UI');
+}
 
 function aiProviderLabel(){ return config.provider === 'ollama' ? 'Ollama' : config.provider === 'openjarvis' ? 'OpenJarvis' : '내장 비서'; }
 function ollamaBase(){ return (config.url || AI_PRESETS.ollama.url).replace(/\/api\/chat\/?$/i, '').replace(/\/+$/, ''); }
@@ -2249,14 +2637,18 @@ function pushChat(role, text, opts){
   return el;
 }
 
-const AI_SYSTEM_PROMPT = [
-  '누구: 너는 스타크 홀로데스크의 한국어 음성 비서 "자비스"다. 사용자는 중학생 송시율(남)이다.',
-  '말투: 항상 한국어로, 다정하고 간결하게 1~3문장(최대 120자 안팎)으로 말한다. 음성으로 읽히므로 이모지·마크다운·목록 기호는 쓰지 않는다.',
-  '정직: 모르는 것은 모른다고 말하고 지어내지 않는다. 위험하거나 불법적인 일은 안전하게 말린다.',
-  '홀로데스크 기능: 내장 3D 모델 ① 아크 리액터 ② 지구·궤도링 ③ 3분 뚜껑컵(컵라면 + 3분 모래시계 결합 데모) ④ 다면체 크리스탈. 손 제스처: 오픈팜 회전, 핀치 확대/축소, 주먹 회전 잠금, 브이 와이어프레임. 음성 명령: 스캔, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화. glb/gltf/obj 모델과 이미지 홀로그램 카드 로드.',
-  '화면 조작: 답변 맨 끝에 [[CMD:명령]] 형식으로 하나만 붙일 수 있다. 사용 가능한 명령: 스캔, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 아크리액터, 지구, 컵라면, 크리스탈. 예: "네, 스캔합니다. [[CMD:스캔]]"',
-  '아래에 현재 날짜와 시각이 함께 주어진다.'
-].join('\n');
+function buildSystemPrompt(){
+  const m = currentMode();
+  return [
+    '누구: 너는 스타크 홀로데스크의 한국어 음성 비서 "자비스"다. 사용자는 이 홀로데스크를 쓰는 개인 사용자다.',
+    '성격 모드: ' + m.label + '. ' + m.persona,
+    '음성 규칙: 음성으로 읽히므로 이모지·마크다운·목록 기호는 쓰지 않는다.',
+    '정직: 모르는 것은 모른다고 말하고 지어내지 않는다. 위험하거나 불법적인 일은 안전하게 말린다.',
+    '홀로데스크 기능: 내장 3D 모델 ① 아크 리액터 ② 지구·궤도링 ③ 3분 뚜껑컵(컵라면 + 3분 모래시계 결합 데모) ④ 다면체 크리스탈. 손 제스처: 오픈팜 회전, 핀치 확대/축소, 주먹 회전 잠금, 브이 와이어프레임, 양손 핀치 확대·회전, 양손 벌려 분해. 음성 명령: 스캔, 분해, 다시 모아, 엑스레이, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화. 모드: 기본 모드, 친구 모드, 코치 모드, 밤 모드. 메모: "메모해 [내용]", "메모 보여줘". glb/gltf/obj 모델과 이미지 홀로그램 카드 로드.',
+    '화면 조작: 답변 맨 끝에 [[CMD:명령]] 형식으로 하나만 붙일 수 있다. 사용 가능한 명령: 스캔, 분해, 다시모아, 엑스레이, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 아크리액터, 지구, 컵라면, 크리스탈, 기본모드, 친구모드, 코치모드, 밤모드, 메모해 [내용]. 예: "네, 스캔합니다. [[CMD:스캔]]"',
+    '아래에 현재 날짜와 시각이 함께 주어진다.'
+  ].join('\n');
+}
 
 function extractCommands(text){
   let out = String(text || '');
@@ -2271,14 +2663,15 @@ function builtinReply(text){
   const norm = String(text || '').toLowerCase().replace(/[\s.,!?~'"“”‘’]/g, '');
   if (!norm) return null;
   const now = new Date();
-  if (/안녕|하이|헬로|반가|좋은아침|좋은저녁|부르셨|불렀/.test(norm)) return '안녕하세요, 송시율님. 자비스입니다. 무엇을 도와드릴까요?';
-  if (/누구|정체|이름이뭐|너뭐야/.test(norm)) return '저는 송시율님의 홀로데스크 비서 자비스입니다. 3D 홀로그램 조작과 음성 명령을 도와드려요.';
+  if (/안녕|하이|헬로|반가|좋은아침|좋은저녁|부르셨|불렀/.test(norm)) return currentMode().greeting();
+  if (/누구|정체|이름이뭐|너뭐야/.test(norm)) return '저는 사용자님의 홀로데스크 비서 자비스입니다. 3D 홀로그램 조작과 음성 명령을 도와드려요.';
   if (/몇시|시간알려|지금시간|현재시간/.test(norm)) { let hh = now.getHours(); const ampm = hh < 12 ? '오전' : '오후'; hh = hh % 12 || 12; return '지금은 ' + ampm + ' ' + hh + '시 ' + now.getMinutes() + '분입니다.'; }
   if (/날짜|무슨요일|며칠이|오늘몇/.test(norm)) { const wd = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]; return '오늘은 ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + wd + '입니다.'; }
-  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용/.test(norm)) return '음성으로 “스캔”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “자비스”라고 부르면 대화도 가능합니다.';
-  if (/고마|감사|땡큐/.test(norm)) return '언제든지요, 송시율님.';
+  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용/.test(norm)) return '음성으로 “스캔”, “분해”, “다시 모아”, “엑스레이”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “메모해 ○○”로 메모를 남기고, “친구 모드” 같은 성격 모드도 바꿀 수 있어요. “자비스”라고 부르면 대화도 가능합니다.';
+  if (/무슨모드|어떤모드|성격모드|현재모드/.test(norm)) return '지금은 ' + currentMode().label + '입니다. “친구 모드”, “코치 모드”, “밤 모드”, “기본 모드”라고 말해 바꿀 수 있어요.';
+  if (/고마|감사|땡큐/.test(norm)) return currentMode().thanks;
   if (/잘자|꺼줘|종료|대기모드/.test(norm)) return '대기 모드로 돌아갑니다. 다시 부르시면 깨어납니다.';
-  if (/지금뭐하|어떻게지내|기분/.test(norm)) return '홀로데스크는 정상 가동 중입니다. 송시율님은 오늘 어떤 걸 해 볼까요?';
+  if (/지금뭐하|어떻게지내|기분/.test(norm)) return '홀로데스크는 정상 가동 중입니다. ' + currentMode().label + '로 대기 중이에요. 오늘은 어떤 걸 해 볼까요?';
   return null;
 }
 
@@ -2287,7 +2680,7 @@ async function callLocalAI(text){
   const to = setTimeout(function(){ ctrl.abort(); }, 60000);
   try {
     const nowTxt = new Date().toLocaleString('ko-KR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const msgs = [{ role: 'system', content: AI_SYSTEM_PROMPT + '\n현재 시각: ' + nowTxt }];
+    const msgs = [{ role: 'system', content: buildSystemPrompt() + '\n현재 시각: ' + nowTxt }];
     chatHistory.slice(-12).forEach(function(m){ msgs.push({ role: m.role, content: m.content }); });
     const model = state.aiResolvedModel || (config.model || '').trim() || (config.provider === 'ollama' ? 'qwen3.5:2b' : 'default');
     let r;
@@ -2417,9 +2810,11 @@ function speak(text){
   if (recognition && recRunning) { try { recognition.abort(); } catch (e) {} }
   try { window.speechSynthesis.cancel(); } catch (e) {}
   const u = new SpeechSynthesisUtterance(clean);
+  const md = currentMode();
   u.lang = 'ko-KR';
-  u.rate = clamp(config.rate || 1.05, 0.7, 1.4);
-  u.pitch = 0.95; u.volume = 1;
+  u.rate = clamp((config.rate || 1.05) * (md.rateMul || 1), 0.55, 1.7);
+  u.pitch = md.pitch == null ? 0.95 : md.pitch;
+  u.volume = md.volume == null ? 1 : md.volume;
   if (koVoice) u.voice = koVoice;
   let finished = false;
   const done = function(){ if (finished) return; finished = true; state.speaking = false; scheduleRecognitionRestart(); };
@@ -2573,7 +2968,7 @@ function triggerWake(restText, isFinal){
   }, 20000);
   if (!restText && now - (state.lastWakeGreetT || 0) > 3200) {
     state.lastWakeGreetT = now;
-    const greet = '네, 부르셨습니까? 무엇을 도와드릴까요?';
+    const greet = currentMode().wake;
     if (state.ttsOn) speak(greet);
     pushChat('ai', greet, { transient: true });
   }
@@ -2634,9 +3029,179 @@ function updateMicUI(){
   if (st) st.textContent = txt;
 }
 
+/* ---------------- v2: Quick notes / todo (localStorage) ---------------- */
+const LS_NOTES = 'jarvis-holodesk-notes-v1';
+let notes = [];
+try {
+  const rawN = localStorage.getItem(LS_NOTES);
+  const arrN = rawN ? JSON.parse(rawN) : [];
+  if (Array.isArray(arrN)) notes = arrN.filter(function(n){ return n && typeof n.text === 'string'; }).map(function(n){ return { id: n.id || ('n' + Math.random()), text: String(n.text).slice(0, 140), done: !!n.done, at: n.at || Date.now() }; });
+} catch (e) { notes = []; }
+function saveNotes(){ try { localStorage.setItem(LS_NOTES, JSON.stringify(notes)); } catch (e) {} }
+function memoOpen(){ if (isMobileViewport()) setMobilePanel('memo'); }
+function memoRender(){
+  const ul = $('memoList');
+  if (!ul) return;
+  ul.innerHTML = '';
+  if (!notes.length) {
+    const li = document.createElement('li'); li.className = 'memo-empty';
+    li.textContent = '메모가 없습니다 — 아래에 입력하거나 “메모해 ○○”라고 말하세요.';
+    ul.appendChild(li);
+  }
+  notes.slice().sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.at - a.at); }).forEach(function(n){
+    const li = document.createElement('li');
+    li.className = 'memo-item' + (n.done ? ' done' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'memo-check'; cb.checked = !!n.done;
+    cb.setAttribute('aria-label', '메모 완료');
+    cb.addEventListener('change', function(){ memoToggle(n.id); });
+    const tx = document.createElement('span');
+    tx.className = 'memo-txt'; tx.textContent = n.text; tx.title = n.text;
+    tx.addEventListener('click', function(){ memoToggle(n.id); });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'memo-del'; del.textContent = '✕';
+    del.title = '메모 삭제'; del.setAttribute('aria-label', '메모 삭제');
+    del.addEventListener('click', function(){ memoRemove(n.id); });
+    li.appendChild(cb); li.appendChild(tx); li.appendChild(del);
+    ul.appendChild(li);
+  });
+  const cnt = $('memoCount');
+  if (cnt) cnt.textContent = notes.length ? (notes.filter(function(n){ return n.done; }).length + '/' + notes.length) : '';
+  const dot = $('memoDot');
+  if (dot) dot.className = 'dot' + (notes.length ? ' on' : '');
+}
+function memoAdd(text, src){
+  text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  if (!text) return false;
+  notes.push({ id: 'n' + Date.now() + Math.floor(Math.random() * 1000), text: text, done: false, at: Date.now() });
+  if (notes.length > 60) notes = notes.slice(-60);
+  saveNotes(); memoRender();
+  addLog('메모 추가: ' + trunc(text, 24), src || 'UI');
+  return true;
+}
+function memoToggle(id){
+  for (let i = 0; i < notes.length; i++) {
+    if (notes[i].id === id) { notes[i].done = !notes[i].done; saveNotes(); memoRender(); addLog((notes[i].done ? '메모 완료: ' : '메모 다시 하기: ') + trunc(notes[i].text, 22), 'UI'); return; }
+  }
+}
+function memoRemove(id){
+  const before = notes.length;
+  notes = notes.filter(function(n){ return n.id !== id; });
+  if (notes.length !== before) { saveNotes(); memoRender(); addLog('메모 삭제', 'UI'); }
+}
+function memoSummary(){
+  if (!notes.length) return '메모가 없습니다. “메모해 ○○”라고 말해 보세요.';
+  const open = notes.filter(function(n){ return !n.done; });
+  const head = notes.slice().sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.at - a.at); }).slice(0, 3).map(function(n){ return n.text; }).join(', ');
+  return '메모 ' + notes.length + '개, 안 한 것 ' + open.length + '개입니다. ' + head;
+}
+function handleMemoCommand(raw, src){
+  const s = String(raw || '').trim();
+  const n = normalizeSpeech(s);
+  if (/지워|삭제|비워|없애|클리어/.test(n)) {
+    if (!notes.length) return { ok: false, ack: '지울 메모가 없습니다.', text: '지울 메모가 없습니다.' };
+    notes = []; saveNotes(); memoRender();
+    addLog('메모 전체 삭제', src || 'UI');
+    return { ok: true, ack: '메모를 모두 지웠습니다.', text: '메모를 모두 지웠습니다.' };
+  }
+  if (/(보여|목록|열어|확인|읽어|불러|메모장)/.test(n)) {
+    memoOpen();
+    const sum = memoSummary();
+    addLog('메모 열람 — ' + notes.length + '개', src || 'UI');
+    return { ok: true, ack: sum, text: sum };
+  }
+  if (/(취소|되돌려|방금|마지막)/.test(n)) {
+    if (!notes.length) return { ok: false, ack: '취소할 메모가 없습니다.', text: '취소할 메모가 없습니다.' };
+    const removed = notes.pop(); saveNotes(); memoRender();
+    addLog('메모 취소: ' + trunc(removed.text, 24), src || 'UI');
+    return { ok: true, ack: '마지막 메모를 지웠습니다.', text: '마지막 메모를 지웠습니다: ' + removed.text };
+  }
+  let body = s.replace(/^(?:헤이\s+|hey\s+)?(?:자비스\s*[,，]?\s*)?/i, '');
+  body = body.replace(/^메모\s*(?:해\s*줘|해줘|해\s*봐|해|추가해\s*줘|추가해줘|추가|기록해\s*줘|기록해줘|기록)?\s*[:：,\-]?\s*/, '');
+  body = body.replace(/\s+/g, ' ').trim();
+  if (!body) {
+    memoOpen();
+    return { ok: true, ack: '메모할 내용을 말해 주세요.', text: '메모 내용이 비어 있습니다. “메모해 수학 숙제”처럼 내용을 함께 말해 주세요.' };
+  }
+  memoAdd(body, src);
+  return { ok: true, ack: '메모했습니다. ' + trunc(body, 22), text: '메모를 추가했습니다: ' + body };
+}
+
+/* ---------------- v2: Audio-reactive waveform HUD ---------------- */
+const waveCv = $('waveCanvas');
+const waveCtx = (waveCv && waveCv.getContext) ? waveCv.getContext('2d') : null;
+const waveState = { smooth: 0, phase: 0 };
+const waveLastLabel = { label: null, dot: null };
+let waveLabelAcc = 0;
+function updateWaveStateUI(){
+  const st = $('waveState'), dot = $('waveDot');
+  if (!st) return;
+  let label = 'STANDBY', cls = '', dcls = '';
+  if (state.speaking) { label = 'SPEAKING · TTS'; cls = 'speak'; dcls = 'warn'; }
+  else if (state.scanning) { label = 'SCANNING'; cls = 'on'; dcls = 'on'; }
+  else if (state.speechOn) { label = 'LISTENING · MIC'; cls = 'on'; dcls = 'on'; }
+  else if (state.camOn) { label = 'SENSOR LINK'; cls = ''; dcls = 'on'; }
+  if (waveLastLabel.label !== label) { waveLastLabel.label = label; st.textContent = label; st.className = cls; }
+  if (dot && waveLastLabel.dot !== dcls) { waveLastLabel.dot = dcls; dot.className = 'dot' + (dcls ? ' ' + dcls : ''); }
+}
+function waveDraw(dt){
+  if (!waveCtx || !waveCv) return;
+  const W = waveCv.width, H = waveCv.height, cy = H / 2;
+  let target = 0.08;
+  if (state.speaking) target = 0.85;
+  else if (state.scanning) target = 0.72;
+  else if (state.speechOn) target = 0.36;
+  else if (state.camOn) target = 0.16;
+  waveState.phase += dt * (state.speaking ? 8.5 : state.speechOn ? 3.4 : state.scanning ? 6.0 : 1.15);
+  waveState.smooth = lerp(waveState.smooth, target, Math.min(1, dt * 5));
+  let lvl = waveState.smooth;
+  if (state.speaking) {
+    // 브라우저 음성합성(TTS)은 오디오 탭이 불가능해 발화 리듬을 흉내내는 음절 엔벨로프로 반응한다
+    const syl = 0.62 + 0.38 * Math.abs(Math.sin(waveState.phase * 1.37) * Math.cos(waveState.phase * 0.41 + 0.8));
+    lvl *= syl;
+  } else if (state.speechOn) {
+    lvl *= 0.78 + 0.22 * Math.sin(waveState.phase * 2.1);
+  }
+  state.audioLevel = clamp(lvl, 0, 1);
+  waveLabelAcc += dt;
+  if (waveLabelAcc > 0.12) { waveLabelAcc = 0; updateWaveStateUI(); }
+  waveCtx.clearRect(0, 0, W, H);
+  const speaking = state.speaking;
+  const base = speaking ? [255, 180, 84] : state.scanning ? [160, 240, 255] : [79, 230, 255];
+  const lvlNow = state.audioLevel;
+  const n = 56, gap = 4.2, bw = (W - 24 - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const win = Math.pow(Math.sin(Math.PI * u), 0.75);
+    const f = Math.abs(Math.sin(i * 0.41 + waveState.phase * (0.9 + (i % 5) * 0.17)) * Math.cos(i * 1.27 - waveState.phase * 1.6));
+    const idle = 0.05 + 0.035 * Math.sin(waveState.phase + i * 0.5);
+    const amp = Math.max(0.02, (idle + lvlNow * (0.35 + 0.65 * f)) * win);
+    const h = amp * cy * 1.75;
+    const x = 12 + i * (bw + gap);
+    const a = 0.28 + 0.62 * Math.min(1, lvlNow * (0.45 + 0.55 * f) + 0.12);
+    waveCtx.fillStyle = 'rgba(' + base[0] + ',' + base[1] + ',' + base[2] + ',' + a.toFixed(3) + ')';
+    const rr = Math.min(bw / 2, 2.4);
+    waveCtx.beginPath();
+    if (waveCtx.roundRect) waveCtx.roundRect(x, cy - h, bw, h * 2, rr); else waveCtx.rect(x, cy - h, bw, h * 2);
+    waveCtx.fill();
+  }
+  waveCtx.strokeStyle = 'rgba(' + base[0] + ',' + base[1] + ',' + base[2] + ',' + (0.22 + 0.35 * lvlNow).toFixed(3) + ')';
+  waveCtx.lineWidth = 1.5;
+  waveCtx.beginPath(); waveCtx.moveTo(8, cy); waveCtx.lineTo(W - 8, cy); waveCtx.stroke();
+}
+
 /* ---------------- Command vocabulary ---------------- */
 const COMMANDS = [
   { id: 'scan', name: '스캔', patterns: [/스캔/] },
+  { id: 'explode', name: '분해', patterns: [/분해|펼쳐줘|펼쳐봐|펼쳐서보여/] },
+  { id: 'assemble', name: '다시 모아', patterns: [/다시모아|분해닫|모아줘|원상복구|접어줘/] },
+  { id: 'xray', name: '엑스레이', patterns: [/엑스레이|xray|엑스선|투시|속이보이|속보여|내부보여|속을보여/] },
+  { id: 'modeDefault', name: '기본 모드', patterns: [/기본모드|비서모드로|원래성격/] },
+  { id: 'modeFriendly', name: '친구 모드', patterns: [/친구모드|친하게|반말로|친구처럼/] },
+  { id: 'modeCoach', name: '코치 모드', patterns: [/코치모드|스파르타|코치처럼|훈련교관/] },
+  { id: 'modeNight', name: '밤 모드', patterns: [/밤모드|조용한모드|조용히모드|밤비서/] },
+  { id: 'modeNext', name: '다음 모드', patterns: [/다음모드|모드바꿔|성격바꿔|모드전환/] },
+  { id: 'memo', name: '메모', patterns: [/^(?:자비스|헤이|야)?메모/] },
   { id: 'merge', name: '합쳐', patterns: [/합쳐|결합|조립|합체/] },
   { id: 'separate', name: '분리', patterns: [/분리|해체|떼어|떼줘/] },
   { id: 'reset', name: '초기화', patterns: [/초기화|리셋|원래대로|되돌려/] },
@@ -2670,7 +3235,7 @@ function matchCommand(text){
 }
 
 function showHelpToast(){
-  toast('음성 명령: 스캔 · 합쳐 · 분리 · 돌려 · 멈춰 · 확대 · 축소 · 와이어프레임 · 홀로그램 · 초기화 · 카메라 켜/꺼/전환 · “자비스” 호출', 'ok');
+  toast('음성 명령: 스캔 · 분해 · 다시 모아 · 엑스레이 · 합쳐 · 분리 · 돌려 · 멈춰 · 확대 · 축소 · 와이어프레임 · 홀로그램 · 초기화 · 카메라 켜/꺼/전환 · 메모해 ○○ · 친구/코치/밤 모드 · “자비스” 호출', 'ok');
 }
 function setSpin(on, src){
   if (on) { state.locked = false; state.autoSpin = true; }
@@ -2694,6 +3259,9 @@ function zoomBy(factor, src){
 }
 function resetAll(src){
   resetView({ modes: true });
+  state.explodeTarget = 0; state.xray = false;
+  applyAppearance();
+  if (currentModel && typeof currentModel.applyExplode === 'function') currentModel.applyExplode(state.exploded);
   addLog('초기화 완료 — 회전·스케일·모드 기본값', src || 'UI');
   toast('초기화 완료', 'ok');
 }
@@ -2703,6 +3271,24 @@ function runCommand(id, src, opts){
   const badge = (src === 'VOICE') ? 'VOICE' : (src === 'HAND') ? 'HAND' : (src === 'TEXT') ? 'TEXT' : (src === 'AI') ? 'AI' : 'UI';
   switch (id) {
     case 'scan': startScan(badge); return { ok: true, ack: '스캔을 시작합니다.', text: '스캔을 시작했습니다.' };
+    case 'explode': {
+      const r = setExplodeCmd(true, badge);
+      return { ok: true, ack: r ? '모델을 분해합니다.' : '이미 분해되어 있습니다.', text: r ? '분해 뷰 ON — 파츠가 공중으로 펼쳐져 내부 구조를 보여 줍니다. “다시 모아”라고 말하면 원형으로 돌아옵니다.' : '이미 분해된 상태입니다.' };
+    }
+    case 'assemble': {
+      const r = setExplodeCmd(false, badge);
+      return { ok: true, ack: r ? '모델을 다시 모읍니다.' : '이미 조립되어 있습니다.', text: r ? '분해 뷰 OFF — 모델이 원형으로 돌아옵니다.' : '이미 조립된 상태입니다.' };
+    }
+    case 'xray': {
+      const on = toggleXray(badge);
+      return { ok: true, ack: on ? '엑스레이 투시 모드를 켭니다.' : '엑스레이 투시 모드를 끕니다.', text: on ? 'X-Ray 투시 모드 ON — 모델이 반투명해져 내부 파츠가 보입니다.' : 'X-Ray 투시 모드 OFF' };
+    }
+    case 'modeDefault': setMode('default', badge); return { ok: true, ack: '기본 비서 모드로 돌아갑니다.', text: '성격 모드: 기본 비서' };
+    case 'modeFriendly': setMode('friendly', badge); return { ok: true, ack: '친구 모드로 전환합니다.', text: '성격 모드: 친구 모드' };
+    case 'modeCoach': setMode('coach', badge); return { ok: true, ack: '스파르타 코치 모드로 전환합니다.', text: '성격 모드: 스파르타 코치' };
+    case 'modeNight': setMode('night', badge); return { ok: true, ack: '밤 모드로 전환합니다. 조용히 도와드릴게요.', text: '성격 모드: 밤 모드 (TTS 볼륨을 낮춥니다)' };
+    case 'modeNext': { cycleMode(badge); return { ok: true, ack: currentMode().label + '로 전환합니다.', text: '성격 모드: ' + currentMode().label }; }
+    case 'memo': return handleMemoCommand(opts.raw || '', badge);
     case 'merge': {
       const r = setMergedCmd(true, badge);
       return { ok: r, ack: r ? '두 파츠를 결합합니다.' : '이미 결합되어 있습니다.', text: r ? '컵라면과 3분 모래시계 파츠를 도킹합니다. 두 파츠가 결합해 “3분 뚜껑컵” 프로토타입이 완성됩니다.' : '이미 결합된 상태입니다.' };
@@ -2723,7 +3309,7 @@ function runCommand(id, src, opts){
     case 'reactor': case 'earth': case 'cup': case 'crystal': switchModel(id, badge); return { ok: true, ack: MODEL_DEFS[id].name + ' 모델을 띄웁니다.', text: MODEL_DEFS[id].name + ' 모델을 띄웠습니다.' };
     case 'help': {
       showHelpToast(); addLog('도움말 표시', badge);
-      return { ok: true, ack: '도움말을 표시합니다.', text: '사용 가능한 음성 명령: 스캔, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 카메라 켜/꺼/전환. 모델 전환: 아크 리액터, 지구, 컵라면, 크리스탈, 다음 모델. “자비스”라고 부르면 대화할 수 있어요.' };
+      return { ok: true, ack: '도움말을 표시합니다.', text: '사용 가능한 음성 명령: 스캔, 분해, 다시 모아, 엑스레이, 합쳐, 분리, 돌려, 멈춰, 확대, 축소, 와이어프레임, 홀로그램, 초기화, 카메라 켜/꺼/전환. 모델 전환: 아크 리액터, 지구, 컵라면, 크리스탈, 다음 모델. 성격 모드: 기본 모드, 친구 모드, 코치 모드, 밤 모드. 메모: “메모해 ○○”, “메모 보여줘”, “메모 다 지워”. “자비스”라고 부르면 대화할 수 있어요.' };
     }
     case 'ttsOn': setTts(true, badge); return { ok: true, ack: '', text: '목소리 출력을 켰습니다.' };
     case 'ttsOff': setTts(false, badge); return { ok: true, ack: '', text: '목소리 출력을 껐습니다.' };
@@ -2755,12 +3341,14 @@ let lastVideoTime = -1;
 let lastHandDrawT = 0;
 const hand = {
   gesture: 'none', frames: 0, lastDiscreteFired: false,
-  lastPalm: null, rotating: false, pinchSmooth: -1
+  lastPalm: null, rotating: false, pinchSmooth: -1,
+  two: { active: false, pinch: false, sd: 0, ang: 0 }
 };
 const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const GESTURE_LABELS = {
   open: '오픈팜 · 회전', point: '검지 포인터 · 회전', pinch: '핀치 · 확대/축소',
-  fist: '주먹 · 회전 잠금', victory: '브이 · 와이어프레임', none: '—'
+  fist: '주먹 · 회전 잠금', victory: '브이 · 와이어프레임',
+  twoPinch: '양손 핀치 · 확대/회전', twoOpen: '양손 ✋✋ · 분해 스크럽', none: '—'
 };
 
 function camErrMsg(err){
@@ -2854,6 +3442,7 @@ function stopCamera(silent){
   state.handStatus = 'off';
   state.gesture = 'none'; state.gestureLabel = '—'; state.pinchRatio = -1;
   hand.rotating = false; hand.lastPalm = null; hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false; hand.pinchSmooth = -1;
+  hand.two = { active: false, pinch: false, sd: 0, ang: 0 };
   document.body.classList.remove('cam-on');
   document.body.classList.remove('cam-rear');
   clearHandCanvas();
@@ -2877,7 +3466,7 @@ async function ensureHandLandmarker(){
       try {
         created = await vision.HandLandmarker.createFromOptions(fileset, {
           baseOptions: { modelAssetPath: MODEL_URL, delegate: delegates[i] },
-          runningMode: 'VIDEO', numHands: 1,
+          runningMode: 'VIDEO', numHands: 2,
           minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.45
         });
         break;
@@ -2905,7 +3494,7 @@ function clearHandCanvas(){
   hctx.restore();
 }
 
-function drawHandSkeleton(lm, now){
+function drawHandSkeletons(hands, now){
   if (now - lastHandDrawT < 24) return;
   lastHandDrawT = now;
   const w = window.innerWidth, h = window.innerHeight;
@@ -2920,27 +3509,44 @@ function drawHandSkeleton(lm, now){
   const ox = (w - dw) / 2, oy = (h - dh) / 2;
   const mirrored = state.camFacing !== 'environment';
   function pt(p){ return [ox + (mirrored ? (1 - p.x) : p.x) * dw, oy + p.y * dh]; }
-  hctx.lineWidth = 1.6;
-  hctx.strokeStyle = 'rgba(79,230,255,.62)';
-  hctx.shadowColor = 'rgba(79,230,255,.9)';
-  hctx.shadowBlur = 8;
-  hctx.beginPath();
-  for (let i = 0; i < HAND_CONNECTIONS.length; i++) {
-    const c = HAND_CONNECTIONS[i]; const a = pt(lm[c[0]]), b = pt(lm[c[1]]);
-    hctx.moveTo(a[0], a[1]); hctx.lineTo(b[0], b[1]);
+  const palmPts = [];
+  for (let hi = 0; hi < hands.length; hi++) {
+    const f = hands[hi], lm = f.lm;
+    hctx.lineWidth = 1.6;
+    hctx.strokeStyle = hi === 0 ? 'rgba(79,230,255,.62)' : 'rgba(255,180,84,.55)';
+    hctx.shadowColor = hi === 0 ? 'rgba(79,230,255,.9)' : 'rgba(255,180,84,.85)';
+    hctx.shadowBlur = 8;
+    hctx.beginPath();
+    for (let i = 0; i < HAND_CONNECTIONS.length; i++) {
+      const c = HAND_CONNECTIONS[i]; const a = pt(lm[c[0]]), b = pt(lm[c[1]]);
+      hctx.moveTo(a[0], a[1]); hctx.lineTo(b[0], b[1]);
+    }
+    hctx.stroke();
+    for (let i = 0; i < lm.length; i++) {
+      const p = pt(lm[i]);
+      const tip = (i === 4 || i === 8 || i === 12 || i === 16 || i === 20);
+      hctx.beginPath(); hctx.arc(p[0], p[1], tip ? 4.4 : 2.4, 0, Math.PI * 2);
+      hctx.fillStyle = tip ? (hi === 0 ? 'rgba(255,180,84,.95)' : 'rgba(79,230,255,.95)') : 'rgba(190,247,255,.9)';
+      hctx.fill();
+    }
+    if (f.g === 'pinch') {
+      const a = pt(lm[4]), b = pt(lm[8]);
+      hctx.beginPath(); hctx.moveTo(a[0], a[1]); hctx.lineTo(b[0], b[1]);
+      hctx.strokeStyle = 'rgba(255,180,84,.95)'; hctx.lineWidth = 2.6; hctx.stroke();
+    }
+    const pc = pt(f.palm);
+    palmPts.push(pc);
+    hctx.beginPath(); hctx.arc(pc[0], pc[1], 6, 0, Math.PI * 2);
+    hctx.strokeStyle = hi === 0 ? 'rgba(160,246,255,.85)' : 'rgba(255,205,140,.85)'; hctx.lineWidth = 1.6; hctx.stroke();
   }
-  hctx.stroke();
-  for (let i = 0; i < lm.length; i++) {
-    const p = pt(lm[i]);
-    const tip = (i === 4 || i === 8 || i === 12 || i === 16 || i === 20);
-    hctx.beginPath(); hctx.arc(p[0], p[1], tip ? 4.4 : 2.4, 0, Math.PI * 2);
-    hctx.fillStyle = tip ? 'rgba(255,180,84,.95)' : 'rgba(190,247,255,.9)';
-    hctx.fill();
-  }
-  if (hand.gesture === 'pinch') {
-    const a = pt(lm[4]), b = pt(lm[8]);
-    hctx.beginPath(); hctx.moveTo(a[0], a[1]); hctx.lineTo(b[0], b[1]);
-    hctx.strokeStyle = 'rgba(255,180,84,.95)'; hctx.lineWidth = 2.6; hctx.stroke();
+  if (palmPts.length === 2) {
+    hctx.shadowBlur = 10;
+    hctx.shadowColor = 'rgba(79,230,255,.8)';
+    hctx.setLineDash([7, 5]);
+    hctx.beginPath(); hctx.moveTo(palmPts[0][0], palmPts[0][1]); hctx.lineTo(palmPts[1][0], palmPts[1][1]);
+    hctx.strokeStyle = state.gesture === 'twoOpen' ? 'rgba(255,180,84,.85)' : 'rgba(120,240,255,.8)';
+    hctx.lineWidth = 2; hctx.stroke();
+    hctx.setLineDash([]);
   }
   hctx.shadowBlur = 0;
 }
@@ -2958,21 +3564,7 @@ function handLoop(){
   }
 }
 
-function processHands(res, now){
-  const lmList = (res && res.landmarks) ? res.landmarks : null;
-  if (!lmList || !lmList.length) {
-    hand.lastPalm = null; hand.rotating = false; hand.pinchSmooth = -1;
-    hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false;
-    if (state.gesture !== 'none' || state.handStatus !== 'searching') {
-      state.gesture = 'none'; state.gestureLabel = '—'; state.pinchRatio = -1; state.handStatus = 'searching';
-    }
-    clearHandCanvas();
-    return;
-  }
-  const lm = lmList[0];
-  state.handStatus = 'tracking';
-  drawHandSkeleton(lm, now);
-
+function handFeatures(lm){
   const wrist = lm[0];
   const handSize = Math.max(0.02, Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y, (lm[9].z || 0) - (wrist.z || 0)));
   function d(a, b){ return Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)); }
@@ -2980,9 +3572,6 @@ function processHands(res, now){
   const idxExt = isExt(8, 6), midExt = isExt(12, 10), ringExt = isExt(16, 14), pnkExt = isExt(20, 18);
   const extCount = (idxExt ? 1 : 0) + (midExt ? 1 : 0) + (ringExt ? 1 : 0) + (pnkExt ? 1 : 0);
   const pinchRaw = d(lm[4], lm[8]) / handSize;
-  hand.pinchSmooth = hand.pinchSmooth < 0 ? pinchRaw : lerp(hand.pinchSmooth, pinchRaw, 0.35);
-  state.pinchRatio = pinchRaw;
-
   let g = 'none';
   const pinchOpen = pinchRaw < 0.55 && (d(lm[8], wrist) > handSize * 0.98 || d(lm[4], wrist) > handSize * 0.98) && extCount <= 2;
   if (pinchOpen) g = 'pinch';
@@ -2990,7 +3579,76 @@ function processHands(res, now){
   else if (idxExt && midExt && !ringExt && !pnkExt) g = 'victory';
   else if (extCount >= 3) g = 'open';
   else if (idxExt && extCount === 1) g = 'point';
-  else g = 'none';
+  const px = 0.25 * lm[0].x + 0.25 * lm[5].x + 0.25 * lm[9].x + 0.15 * lm[13].x + 0.10 * lm[17].x;
+  const py = 0.25 * lm[0].y + 0.25 * lm[5].y + 0.25 * lm[9].y + 0.15 * lm[13].y + 0.10 * lm[17].y;
+  return { lm: lm, handSize: handSize, pinchRaw: pinchRaw, idxExt: idxExt, midExt: midExt, ringExt: ringExt, pnkExt: pnkExt, extCount: extCount, g: g, palm: { x: px, y: py }, pinchPt: { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 } };
+}
+
+function processHands(res, now){
+  const lmList = (res && res.landmarks) ? res.landmarks : null;
+  if (!lmList || !lmList.length) {
+    hand.lastPalm = null; hand.rotating = false; hand.pinchSmooth = -1;
+    hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false;
+    hand.two = { active: false, pinch: false, sd: 0, ang: 0 };
+    if (state.gesture !== 'none' || state.handStatus !== 'searching') {
+      state.gesture = 'none'; state.gestureLabel = '—'; state.pinchRatio = -1; state.handStatus = 'searching';
+    }
+    clearHandCanvas();
+    return;
+  }
+  state.handStatus = 'tracking';
+  const hands = [];
+  for (let i = 0; i < Math.min(2, lmList.length); i++) hands.push(handFeatures(lmList[i]));
+  drawHandSkeletons(hands, now);
+
+  /* ---- v2: 양손 제스처 — 양손 핀치 = 확대·비틀어 회전 / 양손 오픈 = 분해 스크럽 ---- */
+  if (hands.length === 2) {
+    const a = hands[0], b = hands[1];
+    if (a.g === 'pinch' && b.g === 'pinch') {
+      const dx = a.pinchPt.x - b.pinchPt.x, dy = a.pinchPt.y - b.pinchPt.y;
+      const sd = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      if (hand.two.active && hand.two.pinch) {
+        const dAng = Math.atan2(Math.sin(ang - hand.two.ang), Math.cos(ang - hand.two.ang));
+        if (!state.locked && Math.abs(dAng) < 0.5) { state.rot.y += dAng * 1.7; state.lastManualT = now; }
+        const mapped = lerp(0.5, 2.6, clamp((sd - 0.08) / 0.5, 0, 1));
+        state.targetScale = clamp(lerp(state.targetScale, mapped, 0.26), 0.35, 3.2);
+        state.lastManualT = now;
+      }
+      hand.two = { active: true, pinch: true, sd: sd, ang: ang };
+      hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false; hand.lastPalm = null; hand.rotating = false; hand.pinchSmooth = -1;
+      state.gesture = 'twoPinch'; state.gestureLabel = GESTURE_LABELS.twoPinch;
+      state.pinchRatio = (a.pinchRaw + b.pinchRaw) / 2;
+      return;
+    }
+    if (a.g === 'open' && b.g === 'open') {
+      const sd = Math.hypot(a.palm.x - b.palm.x, a.palm.y - b.palm.y);
+      const mappedRaw = clamp((sd - 0.12) / 0.34, 0, 1);
+      const mapped = mappedRaw < 0.02 ? 0 : mappedRaw;
+      if (mapped > 0.08 || state.explodeTarget > 0.001) {
+        if (Math.abs(mapped - state.explodeTarget) > 0.003) {
+          state.explodeTarget = mapped;
+          if (mapped > 0.5 && !state._twoExOn) { state._twoExOn = true; addLog('양손 분해 — 손을 더 벌리면 파츠가 펼쳐집니다', 'HAND'); reflectUI(); }
+          if (mapped < 0.05) state._twoExOn = false;
+        }
+      }
+      hand.two = { active: true, pinch: false, sd: sd, ang: 0 };
+      hand.gesture = 'none'; hand.frames = 0; hand.lastDiscreteFired = false; hand.lastPalm = null; hand.rotating = false; hand.pinchSmooth = -1;
+      state.gesture = 'twoOpen'; state.gestureLabel = GESTURE_LABELS.twoOpen;
+      state.pinchRatio = (a.pinchRaw + b.pinchRaw) / 2;
+      return;
+    }
+    hand.two = { active: false, pinch: false, sd: 0, ang: 0 };
+  } else {
+    hand.two = { active: false, pinch: false, sd: 0, ang: 0 };
+  }
+
+  /* ---- Single-hand gestures (existing behaviour) ---- */
+  const f = hands[0];
+  const lm = f.lm;
+  const g = f.g;
+  hand.pinchSmooth = hand.pinchSmooth < 0 ? f.pinchRaw : lerp(hand.pinchSmooth, f.pinchRaw, 0.35);
+  state.pinchRatio = f.pinchRaw;
 
   if (g !== hand.gesture) {
     hand.gesture = g; hand.frames = 0; hand.lastDiscreteFired = false; hand.lastPalm = null;
@@ -3015,9 +3673,7 @@ function processHands(res, now){
     state.lastManualT = now;
   } else if (g === 'open' || g === 'point') {
     // palm centre in mirrored screen space
-    const px = 0.25 * lm[0].x + 0.25 * lm[5].x + 0.25 * lm[9].x + 0.15 * lm[13].x + 0.10 * lm[17].x;
-    const py = 0.25 * lm[0].y + 0.25 * lm[5].y + 0.25 * lm[9].y + 0.15 * lm[13].y + 0.10 * lm[17].y;
-    const palm = { x: state.camFacing === 'environment' ? px : (1 - px), y: py };
+    const palm = { x: state.camFacing === 'environment' ? f.palm.x : (1 - f.palm.x), y: f.palm.y };
     if (hand.lastPalm && !state.locked) {
       const dx = palm.x - hand.lastPalm.x, dy = palm.y - hand.lastPalm.y;
       if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
@@ -3046,7 +3702,8 @@ function setMobilePanel(name){
   document.body.classList.toggle('m-panel-chat', next === 'chat');
   document.body.classList.toggle('m-panel-voice', next === 'voice');
   document.body.classList.toggle('m-panel-info', next === 'info');
-  const map = { chat: 'mBtnChat', voice: 'mBtnVoice', info: 'mBtnInfo' };
+  document.body.classList.toggle('m-panel-memo', next === 'memo');
+  const map = { chat: 'mBtnChat', voice: 'mBtnVoice', info: 'mBtnInfo', memo: 'mBtnMemo' };
   Object.keys(map).forEach(function(k){
     const b = $(map[k]);
     if (b) b.setAttribute('aria-pressed', next === k ? 'true' : 'false');
@@ -3153,8 +3810,16 @@ function reflectUI(){
   if (pW) pW.classList.toggle('on', state.wire);
   if (pL) pL.classList.toggle('on', state.locked);
   if (pS) pS.classList.toggle('on', state.autoSpin && !state.locked);
+  const pE = $('pillExplode'); if (pE) pE.classList.toggle('on', state.explodeTarget > 0.5);
+  const pX = $('pillXray'); if (pX) pX.classList.toggle('on', state.xray);
+  const exBtn = $('btnExplode'); if (exBtn) exBtn.classList.toggle('on', state.explodeTarget > 0.5);
+  const xrBtn = $('btnXray'); if (xrBtn) xrBtn.classList.toggle('on', state.xray);
+  const mb = $('btnMode');
+  if (mb) { const cm = currentMode(); mb.textContent = 'MODE ' + cm.short; mb.title = '자비스 성격 모드: ' + cm.label + ' (누르면 기본 → 친구 → 스파르타 코치 → 밤 순서로 전환)'; }
+  const tm = $('tMode'); if (tm) tm.textContent = currentMode().label;
   refreshModelUI();
   updateMicUI();
+  if (typeof updateWaveStateUI === 'function') updateWaveStateUI();
 }
 function updateTelemetry(force){
   const camEl = $('tCam');
@@ -3194,6 +3859,14 @@ function updateTelemetry(force){
   const se = $('tScale'); if (se) se.textContent = state.scale.toFixed(2) + '×';
   const re = $('tRot'); if (re) re.textContent = Math.round(THREE.MathUtils.radToDeg(state.rot.y)) % 360 + '° / ' + Math.round(THREE.MathUtils.radToDeg(state.rot.x)) + '°';
   const fe = $('tFps'); if (fe) fe.textContent = Math.round(fpsVal) + ' fps';
+  const te = $('tStruct');
+  if (te) {
+    const sp = [];
+    if (state.exploded > 0.05) sp.push('분해 ' + Math.round(state.exploded * 100) + '%');
+    if (state.xray) sp.push('X-Ray');
+    te.textContent = sp.length ? sp.join(' · ') : '원형';
+    te.className = 'v ' + (sp.length ? 'am' : 'dim');
+  }
 }
 
 /* settings modal */
@@ -3267,6 +3940,11 @@ function animate(){
     try { currentModel.update(dt, elapsed); } catch (err) { /* keep rendering */ }
   }
 
+  // v2: exploded-view animation
+  state.exploded = lerp(state.exploded, state.explodeTarget, Math.min(1, dt * 5));
+  if (Math.abs(state.exploded - state.explodeTarget) < 0.015) state.exploded = state.explodeTarget;
+  if (currentModel && typeof currentModel.applyExplode === 'function') currentModel.applyExplode(state.exploded);
+
   stars.rotation.y += dt * 0.008;
   stars.rotation.x = Math.sin(elapsed * 0.05) * 0.03;
   bench.rotation.z += dt * 0.04;
@@ -3274,31 +3952,63 @@ function animate(){
     const ch = bench.children[i];
     if (ch.userData && ch.userData.spin) ch.rotation.z += dt * ch.userData.spin;
   }
+  const exE = easeInOut(clamp(state.exploded, 0, 1));
+  // v2: 오디오 레벨에 반응하는 작업대·조명·그리드 바닥
+  const aud = state.audioLevel || 0;
+  bench.scale.setScalar(1 + aud * 0.028 + exE * 0.06);
+  if (bench.userData && bench.userData.matLine) bench.userData.matLine.opacity = 0.34 + aud * 0.32 + exE * 0.12;
+  holoFloor.material.uniforms.uTime.value = elapsed;
+  holoFloor.material.uniforms.uEnergy.value = aud;
+  gridScanSmooth = lerp(gridScanSmooth, state.scanning ? 1 : 0, Math.min(1, dt * 4));
+  holoFloor.material.uniforms.uScan.value = gridScanSmooth;
   camera.position.x = Math.sin(elapsed * 0.25) * 0.12;
   camera.position.y = 0.12 + Math.sin(elapsed * 0.2) * 0.05;
+  camera.position.z = (state.cameraBaseZ || 6.2) * (1 + 0.24 * exE);
   camera.lookAt(0, 0, 0);
-  cyanLight.intensity = 24 + Math.sin(elapsed * 2.2) * 4;
+  cyanLight.intensity = 24 + Math.sin(elapsed * 2.2) * 4 + aud * 22;
 
   if (state.scanning) {
     state.scanT += dt / 1.9;
     if (state.scanT >= 1) {
       state.scanning = false;
       scanFx.grp.visible = false;
+      scanFx.beams.visible = false; scanFx.sparks.visible = false;
       addLog('스캔 완료 · 구조 분석 100% — ' + state.modelName, 'SYS');
       toast('스캔 완료: ' + state.modelName, 'ok');
       setProgress(1);
       setTimeout(hideProgress, 380);
     } else {
       const e = state.scanT;
-      scanFx.grp.position.y = -2.2 + 4.4 * e;
+      const scanY = -2.2 + 4.4 * e;
+      scanFx.grp.position.y = scanY;
       scanFx.grp.scale.setScalar(0.72 + 0.55 * Math.sin(Math.PI * e));
       const op = Math.sin(Math.PI * e);
       scanFx.mat.opacity = 0.2 + 0.7 * op;
       scanFx.glowMat.opacity = 0.04 + 0.16 * op;
+      scanFx.laserMat.opacity = 0.3 + 0.5 * op;
       scanFx.grp.rotation.y += dt * 1.6;
+      // v2: 바닥→스캔 평면 수직 레이저 기둥 & 상승 스파크
+      scanFx.beams.visible = true; scanFx.sparks.visible = true;
+      const colH = Math.max(0.02, scanY + 2.1);
+      for (let bi = 0; bi < scanFx.beamList.length; bi++) {
+        const bm = scanFx.beamList[bi];
+        bm.scale.y = colH; bm.position.y = -2.1 + colH / 2;
+      }
+      scanFx.beamMat.opacity = 0.16 + 0.4 * op;
+      const sp = scanFx.sparkGeo.attributes.position;
+      for (let si = 0; si < scanFx.sparkSeed.length; si++) {
+        const sd = scanFx.sparkSeed[si];
+        const yy = -2.05 + ((elapsed * sd.sp * 0.55 + sd.off) % 1) * (colH + 0.2);
+        sp.setXYZ(si, sd.x + Math.sin(elapsed * 2.2 + si) * 0.04, yy, sd.z + Math.cos(elapsed * 1.8 + si) * 0.04);
+      }
+      sp.needsUpdate = true;
+      scanFx.sparkMat.opacity = 0.3 + 0.6 * op;
       setProgress(e);
     }
   }
+
+  // v2: audio wave HUD (every frame, cheap 2D canvas)
+  try { waveDraw(dt); } catch (e) {}
 
   // wake window expiry
   if (state.awaitingCommand && Date.now() > state.awakeUntil) {
@@ -3342,6 +4052,9 @@ function init(){
   $('btnHolo').addEventListener('click', function(){ toggleHolo('UI'); });
   $('btnLock').addEventListener('click', function(){ toggleLock('UI'); });
   $('btnReset').addEventListener('click', function(){ runCommand('reset', 'UI'); });
+  $('btnExplode').addEventListener('click', function(){ toggleExplode('UI'); });
+  $('btnXray').addEventListener('click', function(){ runCommand('xray', 'UI'); });
+  $('btnMode').addEventListener('click', function(){ cycleMode('UI'); });
   $('btnTts').addEventListener('click', function(){ setTts(!state.ttsOn, 'UI'); });
   $('btnAiSettings').addEventListener('click', openSettings);
   $('btnFullscreen').addEventListener('click', toggleFullscreen);
@@ -3350,6 +4063,7 @@ function init(){
   $('mBtnChat').addEventListener('click', function(){ setMobilePanel('chat'); });
   $('mBtnVoice').addEventListener('click', function(){ setMobilePanel('voice'); });
   $('mBtnInfo').addEventListener('click', function(){ setMobilePanel('info'); });
+  $('mBtnMemo').addEventListener('click', function(){ setMobilePanel('memo'); });
   const sheetClosers = document.querySelectorAll('[data-close-panel]');
   for (let i = 0; i < sheetClosers.length; i++) {
     sheetClosers[i].addEventListener('click', function(){ setMobilePanel(null); });
@@ -3396,6 +4110,16 @@ function init(){
   for (let i = 0; i < chips.length; i++) {
     chips[i].addEventListener('click', function(){ handleUserMessage(this.getAttribute('data-say') || this.textContent, 'TEXT'); });
   }
+
+  /* quick notes / todo */
+  $('memoForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const inp = $('memoInput');
+    const v = inp.value.trim();
+    if (!v) return;
+    inp.value = '';
+    memoAdd(v, 'UI');
+  });
 
   /* settings modal */
   $('cfgProvider').addEventListener('change', function(){ applyProviderPresetUI(true); const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '엔진을 바꿨습니다. 연결 테스트로 확인해 보세요.'; });
@@ -3467,6 +4191,8 @@ function init(){
     else if (k === 'm') { setSpeechOn(!state.speechOn); }
     else if (k === 'v') { toggleWire('UI'); }
     else if (k === 'h') { toggleHolo('UI'); }
+    else if (k === 'e') { toggleExplode('UI'); }
+    else if (k === 'x') { runCommand('xray', 'UI'); }
     else if (k === 'r') { runCommand('reset', 'UI'); }
     else if (k === 'f') { toggleFullscreen(); }
     else if (e.code === 'Space') { e.preventDefault(); toggleLock('UI'); }
@@ -3495,10 +4221,12 @@ function init(){
   setInterval(tickClock, 500);
 
   /* chat welcome */
-  renderChatMessage('ai', '안녕하세요, 송시율님. 자비스입니다. “자비스”라고 부르거나 아래에 질문을 입력해 주세요.');
+  renderChatMessage('ai', currentMode().greeting() + ' “자비스”라고 부르거나 아래에 질문을 입력해 주세요.');
   renderChatMessage('sys', '⚙ AI 설정에서 무료 로컬 AI(Ollama · OpenJarvis)를 연결하면 어떤 질문에도 답해 드려요. 연결 전에도 3D 명령과 기본 대화는 바로 동작합니다.');
 
   updateMicUI(); reflectUI(); updateTelemetry(true);
+  memoRender();
+  updateWaveStateUI();
   onResize();
   if (window.ResizeObserver) {
     try {
@@ -3509,6 +4237,22 @@ function init(){
   if (document.fonts && document.fonts.ready) { try { document.fonts.ready.then(function(){ updateMobileMetrics(); }); } catch (e) {} }
   probeAI(true);
   setInterval(function(){ if (config.provider !== 'off' && !state.aiBusy && !chatBusy && !document.hidden) probeAI(true); }, 45000);
+
+  // lightweight runtime inspection hook (used by automated smoke tests; contains no personal data)
+  if (window.__JARVIS__) {
+    window.__JARVIS__.debug = function(){
+      return {
+        exploded: state.exploded, explodeTarget: state.explodeTarget, xray: state.xray,
+        mode: config.mode, parts: (currentModel && currentModel.explodeParts) ? currentModel.explodeParts.length : 0,
+        gesture: state.gesture, targetScale: state.targetScale, rotY: state.rot.y, rotX: state.rot.x,
+        notes: notes.length, notesDone: notes.filter(function(n){ return n.done; }).length, audioLevel: state.audioLevel,
+        speaking: state.speaking, speechOn: state.speechOn, scanning: state.scanning, locked: state.locked,
+        wire: state.wire, holo: state.holo, modelKey: state.modelKey, modelName: state.modelName,
+        camOn: state.camOn, camFacing: state.camFacing, fps: fpsVal
+      };
+    };
+    window.__JARVIS__.simulateHands = function(lms){ processHands({ landmarks: lms }, performance.now()); };
+  }
 
   animate();
 }
