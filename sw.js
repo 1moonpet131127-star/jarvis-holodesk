@@ -3,7 +3,7 @@
    - 앱 셸(HTML·매니페스트·아이콘)은 캐시해서 오프라인에서도 기본 화면이 열림
    - CDN 등 외부 요청은 네트워크 우선으로 그대로 통과(실패 시 캐시가 있으면 사용)
    ============================================================ */
-const CACHE_NAME = 'jarvis-holodesk-shell-v3';
+const CACHE_NAME = 'jarvis-holodesk-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',

@@ -340,7 +340,10 @@ body.drag-over #dropOverlay{opacity:1;}
 .settings-card .sub{font-size:11.5px; color:var(--dim); margin-bottom:14px; line-height:1.6;}
 .field{margin-bottom:11px;}
 .field label{display:block; font-size:11px; letter-spacing:.08em; color:#9fc8dc; margin-bottom:5px; font-weight:600;}
-.field input[type=text], .field select{width:100%; padding:9px 11px; border-radius:9px; border:1px solid rgba(var(--cy-rgb),.25); background:rgba(var(--deep-rgb),.78); color:#eafcff; font-size:12.5px; font-family:var(--mono); outline:none;}
+.field input[type=text], .field input[type=password], .field select{width:100%; padding:9px 11px; border-radius:9px; border:1px solid rgba(var(--cy-rgb),.25); background:rgba(var(--deep-rgb),.78); color:#eafcff; font-size:12.5px; font-family:var(--mono); outline:none;}
+.key-row{display:flex; gap:6px; align-items:stretch;}
+.key-row input[type=password], .key-row input[type=text]{flex:1 1 auto; min-width:0; width:auto;}
+.key-row .btn.small{padding:0 10px; font-size:11.5px; white-space:nowrap; justify-content:center;}
 .field select{font-family:var(--sans);}
 .field input:focus, .field select:focus{border-color:var(--cy); box-shadow:0 0 0 2px rgba(var(--cy-rgb),.14);}
 .field .help{font-size:10.5px; color:var(--dim); margin-top:4px; line-height:1.55;}
@@ -915,7 +918,7 @@ body.drag-over #dropOverlay{opacity:1;}
 <div id="settingsOverlay" role="dialog" aria-modal="true" aria-label="AI 두뇌 설정">
   <div class="settings-card panel">
     <h2>⚙ AI 두뇌 설정</h2>
-    <div class="sub">자비스의 대화 두뇌를 <b>내 PC에서 무료로 도는 로컬 AI</b>에 연결합니다. 로컬 AI 서버가 꺼져 있어도 3D 음성 명령과 내장 비서 응답은 그대로 동작합니다.<br>요청은 아래 로컬 주소(127.0.0.1)로만 보내며, 외부로 나가지 않습니다.</div>
+    <div class="sub">자비스의 대화 두뇌를 고릅니다. <b>내 PC의 무료 로컬 AI(Ollama · OpenJarvis)</b> 또는 <b>내 API 키로 쓰는 Gemini API(폰·LTE에서도 동작)</b>를 연결할 수 있어요. AI 서버가 없거나 꺼져 있어도 3D 음성 명령과 내장 비서 응답은 그대로 동작합니다.<br>로컬 AI 요청은 아래 로컬 주소로만 보내며 외부로 나가지 않습니다. Gemini를 고르면 브라우저에서 Google API로만 직접 요청합니다.</div>
     <div class="sub" id="settingsLanNote" style="display:none; color:#ffd08a; border:1px solid rgba(255,180,84,.35); border-radius:9px; padding:8px 10px; background:rgba(255,180,84,.08);"></div>
     <div class="field" id="installField">
       <label>앱으로 설치 (PWA)</label>
@@ -923,22 +926,40 @@ body.drag-over #dropOverlay{opacity:1;}
       <div class="help" id="installStateText">설치 상태 확인 중…</div>
     </div>
     <div class="field">
-      <label for="cfgProvider">로컬 AI 엔진</label>
+      <label for="cfgProvider">AI 대화 엔진</label>
       <select id="cfgProvider">
-        <option value="ollama">Ollama — 로컬 (기본 · http://127.0.0.1:11434)</option>
+        <option value="ollama">Ollama — 로컬 (PC · http://127.0.0.1:11434)</option>
         <option value="openjarvis">OpenJarvis — OpenAI 호환 (http://127.0.0.1:8000)</option>
+        <option value="gemini">Gemini API — 모바일/어디서나 (내 API 키)</option>
         <option value="off">사용 안 함 — 내장 비서 응답만</option>
       </select>
     </div>
-    <div class="field">
+    <div class="field" id="cfgUrlField">
       <label for="cfgUrl">엔드포인트 URL</label>
       <input type="text" id="cfgUrl" spellcheck="false" autocomplete="off">
       <div class="help" id="cfgUrlHelp"></div>
     </div>
-    <div class="field">
+    <div class="field" id="cfgModelField">
       <label for="cfgModel">모델 이름</label>
-      <input type="text" id="cfgModel" spellcheck="false" autocomplete="off" placeholder="qwen3.5:2b">
+      <input type="text" id="cfgModel" list="cfgModelList" spellcheck="false" autocomplete="off" placeholder="qwen3.5:2b">
+      <datalist id="cfgModelList">
+        <option value="gemini-2.5-flash"></option>
+        <option value="gemini-2.0-flash"></option>
+        <option value="gemini-2.5-flash-lite"></option>
+        <option value="gemini-2.0-flash-lite"></option>
+        <option value="gemini-2.5-pro"></option>
+      </datalist>
       <div class="help" id="cfgModelHelp"></div>
+    </div>
+    <div class="field" id="cfgGeminiField" hidden>
+      <label for="cfgGeminiKey">Gemini API 키 (이 기기에만 저장)</label>
+      <div class="key-row">
+        <input type="password" id="cfgGeminiKey" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Google AI Studio에서 발급받은 API 키 붙여넣기" aria-label="Gemini API 키">
+        <button class="btn small" id="btnToggleGeminiKey" type="button" aria-pressed="false">보기</button>
+        <button class="btn small" id="btnClearGeminiKey" type="button">키 삭제</button>
+      </div>
+      <div class="help" id="cfgGeminiKeyHelp">키는 이 기기의 브라우저(<code>localStorage</code>)에만 저장되고 코드·저장소·서버에는 절대 올라가지 않아요. 대화 요청은 Google Gemini API(<code>generativelanguage.googleapis.com</code>)로만 이 브라우저에서 직접 전송됩니다. 무료 한도를 넘거나 유료 설정이 되면 Google 계정에 과금될 수 있으니 Google AI Studio의 사용량·요금을 확인하세요.</div>
+      <div class="help" id="cfgGeminiKeyState"></div>
     </div>
     <div class="field">
       <label for="cfgRate">목소리 속도 (TTS)</label>
@@ -959,7 +980,17 @@ body.drag-over #dropOverlay{opacity:1;}
       <button class="btn small" id="btnMicAudio" type="button" aria-pressed="false">🎙 마이크 입력 켜기</button>
       <div class="help" id="micAudioHelp">켜면 실제 마이크 소리를 AnalyserNode(FFT)로 분석해 AUDIO SYNC 파형과 작업대·그리드 반응을 실시간 구동합니다. 음성 인식과 동시에 쓰면 마이크가 겹칠 수 있어 서로 꺼 두고 쓰는 걸 권합니다.</div>
     </div>
-    <div id="aiTestResult">연결 테스트로 로컬 AI 서버 상태를 확인할 수 있어요.</div>
+    <div class="field">
+      <label>박수 두 번으로 호출 (선택)</label>
+      <button class="btn small" id="btnClapWake" type="button" aria-pressed="false">👏 박수 두 번 호출 켜기</button>
+      <div class="help" id="clapHelp">켜면 마이크로 박수 소리(짧은 피크 두 번, 간격 약 0.15~0.8초)를 감지해 “자비스”를 부른 것처럼 깨웁니다. 마이크 권한을 허용하지 않으면 아무 일도 하지 않아요. 음성 인식·마이크 FFT와 함께 쓰면 마이크가 겹칠 수 있습니다.</div>
+    </div>
+    <div class="field" id="cfgClapSensField">
+      <label for="cfgClapSens">박수 감지 감도</label>
+      <div class="range-row"><input type="range" id="cfgClapSens" min="1" max="10" step="1" value="5"><span id="cfgClapSensVal">5</span></div>
+      <div class="help">높이면 작은 박수도 감지하고, 낮추면 주변 소음에 덜 반응합니다. (기본 5)</div>
+    </div>
+    <div id="aiTestResult">연결 테스트로 AI 서버 상태를 확인할 수 있어요.</div>
     <div class="settings-actions">
       <button class="btn small" id="btnAiTest" type="button">연결 테스트</button>
       <button class="btn small" id="btnSettingsClose" type="button">닫기</button>
@@ -990,7 +1021,8 @@ body.drag-over #dropOverlay{opacity:1;}
       <div class="boot-feat"><span class="ic">◎</span><span><b>v3 — 부품 콜아웃 · 4색 테마 · CAD 치수 프레임 · 마이크 FFT</b> — 부품을 눌러 리더선 콜아웃을 보고, 테마를 바꾸고, 치수를 재고, 실제 마이크 소리로 파형 반응</span></div>
       <div class="boot-feat"><span class="ic">▣</span><span><b>내 모델·사진 불러오기</b> — .glb/.gltf/.obj 또는 이미지 → 홀로그램 카드</span></div>
       <div class="boot-feat"><span class="ic">✦</span><span><b>“자비스” 호출어 + AI 대화</b> — 부르면 깨어나 질문에 답하고 <b>목소리로 읽어 줌</b></span></div>
-      <div class="boot-feat"><span class="ic">⌬</span><span><b>무료 로컬 AI 두뇌</b> — Ollama / OpenJarvis 연결, 꺼져 있어도 내장 비서·명령 동작</span></div>
+      <div class="boot-feat"><span class="ic">⌬</span><span><b>AI 두뇌</b> — 로컬 Ollama / OpenJarvis 또는 Gemini API(내 키) 연결, 꺼져 있어도 내장 비서·명령 동작</span></div>
+      <div class="boot-feat"><span class="ic">✦</span><span><b>v4 — Gemini API 키 · 박수 두 번 호출 · 내장 비서 강화</b> — 폰에서도 내 API 키로 진짜 AI 대화, 박수 두 번으로 깨우기, 키 없이도 일상 대화·계산</span></div>
     </div>
     <div class="boot-actions">
       <button class="btn-primary" id="btnBootStart">
@@ -1003,7 +1035,7 @@ body.drag-over #dropOverlay{opacity:1;}
       버튼 한 번으로 <b>카메라·마이크 권한</b>을 함께 요청합니다. 권한을 거부하거나 카메라가 없어도
       <b>마우스 드래그·휠</b>로 모든 3D 기능을 그대로 사용할 수 있습니다.<br>
       첫 실행 시 Three.js·MediaPipe 모듈을 CDN에서 받아오므로 <b>인터넷 연결</b>이 필요합니다(카메라 영상은 기기 밖으로 나가지 않음).<br>
-      AI 대화는 <b>선택 사항</b> — 로컬 Ollama/OpenJarvis를 연결하면 질문에 답하고, 없어도 내장 비서가 응답합니다.
+      AI 대화는 <b>선택 사항</b> — 로컬 Ollama/OpenJarvis 또는 <b>Gemini API 키</b>를 연결하면 질문에 답하고, 없어도 내장 비서가 응답합니다.
     </div>
   </div>
 </div>
@@ -1176,7 +1208,7 @@ const state = {
   speechOn: false, speechWanted: false, speaking: false, ttsOn: true,
   awakeUntil: 0, awaitingCommand: false,
   scanning: false, scanT: 0, busy: false,
-  aiOnline: null, aiBusy: false, aiResolvedModel: null,
+  aiOnline: null, aiBusy: false, aiResolvedModel: null, aiOfflineNotified: false,
   merged: false, modelLoadToken: 0,
   // v2 upgrade: exploded view / x-ray / audio-driven HUD / personality mode
   exploded: 0, explodeTarget: 0, xray: false, audioLevel: 0, mode: 'default', cameraBaseZ: 6.2,
@@ -2854,6 +2886,106 @@ function toggleMicAudio(){
   return startMicAudio();
 }
 
+/* ---------------- v4: double-clap wake (Web Audio, optional) ---------------- */
+const clapFx = { ctx: null, stream: null, source: null, analyser: null, buf: null, active: false, lastClapAt: 0, cooldownUntil: 0, peak: 0, claps: 0 };
+const CLAP_MIN_GAP = 150, CLAP_MAX_GAP = 800;
+function clapThreshold(){
+  const s = clamp(Number(config.clapSens) || 5, 1, 10);
+  return 0.62 - (s - 1) * 0.052; // 감도 1 → 0.62, 5 → 0.41, 10 → 0.15
+}
+function updateClapUI(){
+  const btn = $('btnClapWake'); if (!btn) return;
+  btn.classList.toggle('on', !!config.clapWake);
+  btn.setAttribute('aria-pressed', config.clapWake ? 'true' : 'false');
+  btn.textContent = config.clapWake ? '👏 박수 두 번 호출 켜짐 (끄기)' : '👏 박수 두 번 호출 켜기';
+  const help = $('clapHelp');
+  if (help) help.textContent = config.clapWake
+    ? (clapFx.active ? '켜짐 — 마이크로 박수 두 번을 듣고 있어요. “자비스”를 부른 것처럼 깨어나요.' : '켜짐 — 마이크 권한을 기다리는 중이에요. 권한이 없으면 아무 일도 하지 않아요.')
+    : '켜면 마이크로 박수 소리(짧은 피크 두 번, 간격 약 0.15~0.8초)를 감지해 “자비스”를 부른 것처럼 깨웁니다. 마이크 권한을 허용하지 않으면 아무 일도 하지 않아요. 음성 인식·마이크 FFT와 함께 쓰면 마이크가 겹칠 수 있습니다.';
+}
+async function startClapDetect(){
+  if (clapFx.active) return true;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia 미지원');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch (e) {} throw new Error('AudioContext 미지원'); }
+    const ctx = new AC();
+    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
+    const src = ctx.createMediaStreamSource(stream);
+    const an = ctx.createAnalyser();
+    an.fftSize = 1024; an.smoothingTimeConstant = 0;
+    src.connect(an); // 스피커로는 연결하지 않음 (하울링 방지)
+    clapFx.ctx = ctx; clapFx.stream = stream; clapFx.source = src; clapFx.analyser = an;
+    clapFx.buf = new Float32Array(an.fftSize);
+    clapFx.active = true; clapFx.lastClapAt = 0; clapFx.cooldownUntil = 0; clapFx.peak = 0;
+    config.clapWake = true; saveConfig();
+    updateClapUI();
+    addLog('박수 두 번 호출 ON — 박수 두 번으로 자비스 깨우기', 'SYS');
+    return true;
+  } catch (err) {
+    clapFx.active = false;
+    config.clapWake = false; saveConfig();
+    updateClapUI();
+    addLog('박수 감지 마이크를 켜지 못했습니다: ' + (err && err.name ? err.name : '오류'), 'ERR');
+    toast('박수 호출에는 마이크 권한이 필요합니다 — 허용되지 않아 꺼 둘게요', 'warn');
+    return false;
+  }
+}
+function stopClapDetect(silent){
+  try { if (clapFx.stream) clapFx.stream.getTracks().forEach(function(t){ try { t.stop(); } catch (e) {} }); } catch (e) {}
+  try { if (clapFx.source) clapFx.source.disconnect(); } catch (e) {}
+  try { if (clapFx.ctx) clapFx.ctx.close(); } catch (e) {}
+  clapFx.ctx = null; clapFx.stream = null; clapFx.source = null; clapFx.analyser = null; clapFx.buf = null;
+  clapFx.active = false; clapFx.lastClapAt = 0; clapFx.peak = 0;
+  updateClapUI();
+  if (!silent) addLog('박수 두 번 호출 OFF', 'SYS');
+}
+function toggleClapWake(){
+  if (config.clapWake) {
+    config.clapWake = false; saveConfig(); stopClapDetect(false); toast('박수 두 번 호출을 껐어요', '');
+    return Promise.resolve(false);
+  }
+  return startClapDetect();
+}
+function clapDetectTick(){
+  if (!config.clapWake || !clapFx.active || !clapFx.analyser || !clapFx.buf) return;
+  let peak = 0;
+  try {
+    if (clapFx.analyser.getFloatTimeDomainData) {
+      clapFx.analyser.getFloatTimeDomainData(clapFx.buf);
+      for (let i = 0; i < clapFx.buf.length; i++) { const a = Math.abs(clapFx.buf[i]); if (a > peak) peak = a; }
+    } else {
+      const b = new Uint8Array(clapFx.buf.length);
+      clapFx.analyser.getByteTimeDomainData(b);
+      for (let i = 0; i < b.length; i++) { const a = Math.abs(b[i] - 128) / 128; if (a > peak) peak = a; }
+    }
+  } catch (e) { return; }
+  clapFx.peak = peak;
+  feedClapPeak(peak, performance.now());
+}
+function feedClapPeak(peak, t){
+  if (!config.clapWake) return false;
+  const th = clapThreshold();
+  if (!(peak >= th)) return false;
+  if (t < clapFx.cooldownUntil) return false; // 같은 박수의 잔향·여운 무시
+  clapFx.cooldownUntil = t + 120;
+  if (clapFx.lastClapAt && t - clapFx.lastClapAt >= CLAP_MIN_GAP && t - clapFx.lastClapAt <= CLAP_MAX_GAP) {
+    clapFx.lastClapAt = 0;
+    clapFx.cooldownUntil = t + 400;
+    clapFx.claps++;
+    onDoubleClap(t);
+    return true;
+  }
+  clapFx.lastClapAt = t;
+  return false;
+}
+function onDoubleClap(t){
+  addLog('박수 두 번 감지 — 자비스 깨우기', 'SYS');
+  try { triggerWake('', true); } catch (e) {}
+  toast('짝짝! 자비스가 깨어났어요', 'ok');
+}
+
 initV3Dom();
 
 function startScan(src){
@@ -3187,6 +3319,25 @@ function handleFiles(fileList){
 
 /* ---------------- AI configuration (localStorage) ---------------- */
 const LS_CFG = 'jarvis-holodesk-ai-v1';
+const CFG_VER = 4;
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta';
+const GEMINI_MODEL_LIST = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-2.5-pro'];
+/* v4: 원격 호스트(예: GitHub Pages·폰 LTE)에서는 127.0.0.1 로컬 AI에 닿지 않으므로 기본은 조용한 내장 비서 모드 */
+function isLocalLikeHost(){
+  const h = String(location.hostname || '').toLowerCase();
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '::1' || h === '[::1]' || h === '0.0.0.0') return true;
+  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/\.(local|lan|home\.arpa)$/.test(h)) return true;
+  return false;
+}
+function isRemoteHost(){ return !isLocalLikeHost(); }
+function isLoopbackUrl(u){ return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:|\/|$)/i.test(String(u || '')); }
+function isPrivateHttpUrl(u){ return /^http:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(String(u || '')); }
 const AI_PRESETS = {
   ollama: {
     url: 'http://127.0.0.1:11434/api/chat', model: 'qwen3.5:2b',
@@ -3197,6 +3348,11 @@ const AI_PRESETS = {
     url: 'http://127.0.0.1:8000/v1/chat/completions', model: 'qwen3.5:2b',
     urlHelp: 'OpenJarvis OpenAI 호환 API. WSL에서 <code>jarvis serve</code>를 실행하면 이 주소가 열립니다.',
     modelHelp: 'OpenJarvis에 연결된 모델 이름. 비우면 <code>/v1/models</code> 첫 번째 모델을 자동 선택합니다.'
+  },
+  gemini: {
+    url: '', model: 'gemini-2.5-flash',
+    urlHelp: 'Gemini API는 브라우저에서 Google 서버로 직접 요청하므로 주소를 입력할 필요가 없습니다.',
+    modelHelp: '기본 <code>gemini-2.5-flash</code>. 목록에서 고르거나 직접 입력할 수 있어요(예: <code>gemini-2.0-flash</code>). 모델마다 무료 한도가 달라요.'
   },
   off: {
     url: '', model: '',
@@ -3237,13 +3393,43 @@ const MODES = {
 const MODE_KEYS = ['default', 'friendly', 'coach', 'night'];
 function currentMode(){ return MODES[config.mode] || MODES.default; }
 
-function defaultConfig(){ return { provider: 'ollama', url: AI_PRESETS.ollama.url, model: AI_PRESETS.ollama.model, tts: true, rate: 1.05, mode: 'default', theme: 'cyan', explodeMin: 0.12, pinchSens: 1.0, micAudio: false }; }
+function defaultConfig(){
+  const remote = isRemoteHost();
+  return {
+    cfgVer: CFG_VER,
+    provider: remote ? 'off' : 'ollama',
+    url: remote ? '' : AI_PRESETS.ollama.url,
+    model: remote ? '' : AI_PRESETS.ollama.model,
+    geminiKey: '', clapWake: false, clapSens: 5,
+    tts: true, rate: 1.05, mode: 'default', theme: 'cyan', explodeMin: 0.12, pinchSens: 1.0, micAudio: false
+  };
+}
 let config = defaultConfig();
+let configMigrated = false;
 try {
   const raw = localStorage.getItem(LS_CFG);
-  if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') config = Object.assign(defaultConfig(), o); }
+  if (raw) {
+    const o = JSON.parse(raw);
+    if (o && typeof o === 'object') {
+      config = Object.assign(defaultConfig(), o);
+      // v4 마이그레이션: 예전 기본값(로컬 Ollama/OpenJarvis + 127.0.0.1·사설 IP)이 원격 호스트(폰)에 저장돼 있으면 조용한 내장 비서 모드로 1회 전환
+      if (isRemoteHost() && Number(o.cfgVer || 0) < CFG_VER) {
+        const prov = o.provider || 'ollama';
+        if ((prov === 'ollama' || prov === 'openjarvis') && (!o.url || isLoopbackUrl(o.url) || isPrivateHttpUrl(o.url))) {
+          config.provider = 'off'; config.url = ''; config.model = '';
+          configMigrated = true;
+        }
+        config.cfgVer = CFG_VER;
+      }
+    }
+  }
 } catch (e) {}
 function saveConfig(){ try { localStorage.setItem(LS_CFG, JSON.stringify(config)); } catch (e) {} }
+config.geminiKey = (typeof config.geminiKey === 'string') ? config.geminiKey.trim() : '';
+config.clapWake = !!config.clapWake;
+config.clapSens = clamp(parseInt(config.clapSens, 10) || 5, 1, 10);
+if (config.provider === 'gemini') config.model = (config.model || '').trim() || AI_PRESETS.gemini.model;
+if (configMigrated) { try { saveConfig(); } catch (e) {} }
 state.ttsOn = config.tts !== false;
 state.mode = MODES[config.mode] ? config.mode : 'default';
 state.theme = THEMES[config.theme] ? config.theme : 'cyan';
@@ -3267,7 +3453,7 @@ function cycleMode(src){
   return setMode(MODE_KEYS[(i + 1) % MODE_KEYS.length], src || 'UI');
 }
 
-function aiProviderLabel(){ return config.provider === 'ollama' ? 'Ollama' : config.provider === 'openjarvis' ? 'OpenJarvis' : '내장 비서'; }
+function aiProviderLabel(){ return config.provider === 'ollama' ? 'Ollama' : config.provider === 'openjarvis' ? 'OpenJarvis' : config.provider === 'gemini' ? 'Gemini' : '내장 비서'; }
 function ollamaBase(){ return (config.url || AI_PRESETS.ollama.url).replace(/\/api\/chat\/?$/i, '').replace(/\/+$/, ''); }
 function openaiBase(){
   let u = (config.url || AI_PRESETS.openjarvis.url).replace(/\/chat\/completions\/?$/i, '').replace(/\/+$/, '');
@@ -3287,8 +3473,8 @@ function setAiStatus(kind, detail){
     st.textContent = label + ' 연결됨 · ' + (detail || config.model || '자동');
     ta.textContent = label + ' 연결됨'; ta.className = 'v gr';
   } else if (kind === 'offline') {
-    st.textContent = label + ' 오프라인 · 내장 비서로 응답';
-    ta.textContent = label + ' 오프라인'; ta.className = 'v am';
+    st.textContent = config.provider === 'gemini' ? 'Gemini 키/한도 확인 필요 · 내장 비서로 응답' : label + ' 오프라인 · 내장 비서로 응답';
+    ta.textContent = label + (config.provider === 'gemini' ? ' 확인 필요' : ' 오프라인'); ta.className = 'v am';
   } else {
     st.textContent = label + ' 확인 중…';
     ta.textContent = '확인 중…'; ta.className = 'v dim';
@@ -3297,6 +3483,28 @@ function setAiStatus(kind, detail){
 
 async function probeAI(silent){
   if (config.provider === 'off') { setAiStatus('off'); return false; }
+  if (config.provider === 'gemini') {
+    const key = (config.geminiKey || '').trim();
+    if (!key) { setAiStatus('offline'); return false; }
+    const gModel = (config.model || AI_PRESETS.gemini.model).trim();
+    const gCtrl = new AbortController();
+    const gTo = setTimeout(function(){ gCtrl.abort(); }, 8000);
+    try {
+      const r = await fetch(GEMINI_ENDPOINT + '/models/' + encodeURIComponent(gModel), { method: 'GET', headers: { 'x-goog-api-key': key }, signal: gCtrl.signal });
+      clearTimeout(gTo);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      state.aiResolvedModel = gModel;
+      setAiStatus('connected', gModel);
+      return true;
+    } catch (err) {
+      clearTimeout(gTo);
+      setAiStatus('offline');
+      if (!silent) console.warn('[HoloDesk] Gemini probe failed:', err && err.message ? err.message : err);
+      return false;
+    }
+  }
+  // 원격 호스트(폰)에서 127.0.0.1 같은 로컬 서버는 닿지 않으므로 요청/경고를 건너뛴다
+  if (isRemoteHost() && isLoopbackUrl(config.url)) { setAiStatus('offline'); return false; }
   const ctrl = new AbortController();
   const to = setTimeout(function(){ ctrl.abort(); }, 2400);
   try {
@@ -3379,23 +3587,259 @@ function extractCommands(text){
   return { text: out, cmds: cmds.slice(0, 3) };
 }
 
+/* ---------------- v4: safe arithmetic parser (eval 사용 안 함) ---------------- */
+function evalMathExpr(expr){
+  let i = 0;
+  const n = expr.length;
+  function parseExpr(){
+    let v = parseTerm();
+    while (i < n && (expr[i] === '+' || expr[i] === '-')) { const op = expr[i++]; const r = parseTerm(); v = op === '+' ? v + r : v - r; }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseFactor();
+    while (i < n && (expr[i] === '*' || expr[i] === '/')) {
+      const op = expr[i++]; const r = parseFactor();
+      if (op === '/') { if (r === 0) throw new Error('div0'); v = v / r; } else v = v * r;
+    }
+    return v;
+  }
+  function parseFactor(){
+    if (i < n && expr[i] === '+') { i++; return parseFactor(); }
+    if (i < n && expr[i] === '-') { i++; return -parseFactor(); }
+    if (i < n && expr[i] === '(') { i++; const v = parseExpr(); if (expr[i] !== ')') throw new Error('paren'); i++; return v; }
+    const start = i;
+    while (i < n && /[0-9.]/.test(expr[i])) i++;
+    if (i === start) throw new Error('num');
+    const numStr = expr.slice(start, i);
+    if ((numStr.match(/\./g) || []).length > 1) throw new Error('num');
+    const v = parseFloat(numStr);
+    if (!isFinite(v)) throw new Error('num');
+    return v;
+  }
+  const val = parseExpr();
+  if (i !== n) throw new Error('trailing');
+  return val;
+}
+function tryMathExpression(text){
+  let s = String(text || '').trim().toLowerCase().replace(/,/g, '');
+  if (!s) return null;
+  s = s.replace(/[×✕x]/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+  s = s.replace(/곱하기/g, '*').replace(/나누기/g, '/').replace(/더하기/g, '+').replace(/빼기/g, '-');
+  s = s.replace(/^(?:계산(?:해|해줘|해주세요|해봐|해볼래)?|이거|그거|한번)\s*/, '');
+  s = s.replace(/\s*(?:은|는|이|가)?\s*(?:얼마(?:야|일까|예요|인가요|냐)?|뭐야|뭔가요|맞아|인가요)?\s*[?=!.]*\s*$/, '');
+  s = s.replace(/\s+/g, '');
+  if (!s || s.length > 60 || !/^[0-9+\-*/().]+$/.test(s)) return null;
+  if (!/\d/.test(s) || !/[+\-*/]/.test(s)) return null;
+  if (/^\d{4}-\d{1,2}(?:-\d{1,2})?$/.test(s)) return null; // 2026-12-23 같은 날짜는 계산하지 않음
+  try {
+    const val = evalMathExpr(s);
+    if (!isFinite(val)) return null;
+    const rounded = Math.round(val * 1e10) / 1e10;
+    return { expr: s.replace(/\*/g, '×').replace(/\//g, '÷'), value: String(rounded) };
+  } catch (e) { return null; }
+}
+
+function modeReply(obj){
+  const k = currentMode().key || 'default';
+  let v = (obj && (obj[k] != null ? obj[k] : obj.default));
+  if (Array.isArray(v)) v = v[Math.floor(Math.random() * v.length)];
+  return v || '';
+}
+
+function builtinFallbackReply(){
+  return modeReply({
+    default: '그건 내장 비서만으로는 답하기 어려워요. “스캔”, “합쳐”, “확대” 같은 3D 명령은 바로 실행할 수 있어요. ⚙ AI 설정에서 Gemini API 키를 넣으면 폰에서도 어떤 질문에든 답해 드려요.',
+    friendly: '그건 내장 비서만으론 좀 어렵네. “스캔”, “합쳐”, “확대” 같은 3D 명령은 바로 돼! ⚙ AI 설정에서 Gemini 키 넣으면 뭐든 답해 줄게.',
+    coach: '내장 비서로는 답 못 한다. “스캔”, “합쳐”, “확대” 같은 3D 명령은 바로 된다. 더 묻고 싶으면 ⚙ AI 설정에서 Gemini API 키를 넣어라.',
+    night: '그 질문은 내장 비서로는 답하기 어려워요. 3D 명령은 바로 실행돼요. ⚙ AI 설정에서 Gemini 키를 넣으면 조용히 답해 드릴게요.'
+  });
+}
+
 function builtinReply(text){
   const norm = String(text || '').toLowerCase().replace(/[\s.,!?~'"“”‘’]/g, '');
   if (!norm) return null;
   const now = new Date();
+
+  // 인사·정체·시간·날짜
   if (/안녕|하이|헬로|반가|좋은아침|좋은저녁|부르셨|불렀/.test(norm)) return currentMode().greeting();
-  if (/누구|정체|이름이뭐|너뭐야/.test(norm)) return '저는 사용자님의 홀로데스크 비서 자비스입니다. 3D 홀로그램 조작과 음성 명령을 도와드려요.';
-  if (/몇시|시간알려|지금시간|현재시간/.test(norm)) { let hh = now.getHours(); const ampm = hh < 12 ? '오전' : '오후'; hh = hh % 12 || 12; return '지금은 ' + ampm + ' ' + hh + '시 ' + now.getMinutes() + '분입니다.'; }
-  if (/날짜|무슨요일|며칠이|오늘몇/.test(norm)) { const wd = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]; return '오늘은 ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + wd + '입니다.'; }
-  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용/.test(norm)) return '음성으로 “스캔”, “분해”, “다시 모아”, “엑스레이”, “치수 보여줘”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “골드 모드”, “빨간색”, “초록”, “시안”으로 테마를 바꾸고, “메모해 ○○”로 메모를 남기고, “친구 모드” 같은 성격 모드도 바꿀 수 있어요. 모델 부품을 클릭하면 콜아웃으로 이름·재질을 보여 줍니다. “자비스”라고 부르면 대화도 가능합니다.';
+  if (/누구|정체|이름이뭐|너뭐야|정체가뭐|너누구/.test(norm)) return modeReply({
+    default: '저는 사용자님의 홀로데스크 비서 자비스입니다. 3D 홀로그램 조작과 음성 명령, 대화를 도와드려요.',
+    friendly: '나? 네 홀로데스크 전담 친구 자비스야. 3D 돌리고 대화하는 거 다 내가 도와줄게!',
+    coach: '스파르타 홀로데스크 코치 자비스다. 지시만 내려라.',
+    night: '조용한 홀로데스크 비서, 자비스예요. 필요할 때 불러 주세요.'
+  });
+  if (/몇시|시간알려|지금시간|현재시간|시간이뭐|시간좀|^시간(?:은|이|줘|알려줘)?$/.test(norm)) { let hh = now.getHours(); const ampm = hh < 12 ? '오전' : '오후'; hh = hh % 12 || 12; return '지금은 ' + ampm + ' ' + hh + '시 ' + now.getMinutes() + '분입니다.'; }
+  if (/날짜|무슨요일|며칠이|오늘몇|오늘이몇|무슨날|요일/.test(norm)) { const wd = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]; return '오늘은 ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 ' + wd + '입니다.'; }
+  if (/몇살|나이/.test(norm)) return '저는 2026년에 태어난 AI 비서예요. 사람 나이로는 아직 아기지만 3D는 잘 다뤄요.';
+
+  // 간단한 사칙연산 (예: 3+5, 12*4, 100/4)
+  const math = tryMathExpression(text);
+  if (math) return modeReply({
+    default: math.expr + ' = ' + math.value + ' 입니다.',
+    friendly: math.expr + '는 ' + math.value + '! 바로 나왔지.',
+    coach: math.expr + ' = ' + math.value + '. 끝.',
+    night: math.expr + '는 ' + math.value + '이에요.'
+  });
+
+  // 기능·모드·감사·사과·잘자
+  if (/뭘할수|뭐할수|기능|도와줘|도움말|명령어|사용법|어떻게써|어떻게사용|뭐할줄/.test(norm)) return '음성으로 “스캔”, “분해”, “다시 모아”, “엑스레이”, “치수 보여줘”, “합쳐”, “돌려”, “확대”, “축소”, “와이어프레임”, “홀로그램”, “초기화”를 말할 수 있어요. “골드 모드”, “빨간색”, “초록”, “시안”으로 테마를 바꾸고, “메모해 ○○”로 메모를 남기고, “친구 모드” 같은 성격 모드도 바꿀 수 있어요. 모델 부품을 클릭하면 콜아웃으로 이름·재질을 보여 줍니다. “자비스”라고 부르거나 박수 두 번으로 깨워 “너 뭐해?” 같은 질문도 할 수 있어요.';
   if (/무슨모드|어떤모드|성격모드|현재모드/.test(norm)) return '지금은 ' + currentMode().label + '입니다. “친구 모드”, “코치 모드”, “밤 모드”, “기본 모드”라고 말해 바꿀 수 있어요.';
   if (/고마|감사|땡큐/.test(norm)) return currentMode().thanks;
-  if (/잘자|꺼줘|종료|대기모드/.test(norm)) return '대기 모드로 돌아갑니다. 다시 부르시면 깨어납니다.';
-  if (/지금뭐하|어떻게지내|기분/.test(norm)) return '홀로데스크는 정상 가동 중입니다. ' + currentMode().label + '로 대기 중이에요. 오늘은 어떤 걸 해 볼까요?';
+  if (/미안|죄송|사과/.test(norm)) return modeReply({
+    default: '괜찮아요, 사용자님. 신경 쓰지 않으셔도 돼요.',
+    friendly: '괜찮아, 신경 쓰지 마!',
+    coach: '사과는 됐다. 다음에 제대로 하면 된다.',
+    night: '괜찮아요… 신경 쓰지 마세요.'
+  });
+  if (/잘자|굿나잇|자러갈게|꺼줘|종료|대기모드/.test(norm)) return modeReply({
+    default: '좋은 밤 되세요. 다시 부르시면 깨어납니다.',
+    friendly: '잘 자! 내일 또 보자.',
+    coach: '그래, 푹 쉬어라. 내일 다시 봐라.',
+    night: '좋은 꿈 꿔요… 다시 부르시면 깨어날게요.'
+  });
+
+  // 일상 대화 (모드별 말투)
+  if (/^(?:너|자비스|지금|지금너)?(?:뭐해|뭐하니|뭐하냐|뭐함|뭐하는거야|뭐하고있어|뭐하고있니|뭐하는중|뭐하세요|뭐하시니)$/.test(norm)) return modeReply({
+    default: ['홀로데스크는 정상 가동 중이에요. 3D 모델을 살짝 돌려 두고 사용자님을 기다리고 있어요.', '방금 가동 상태를 점검하고 있었어요. 지금은 ' + currentMode().label + '로 대기 중이에요. 뭐 해 볼까요?'],
+    friendly: ['아무것도 안 하고 있었지, 딱 기다리는 중이었어! 뭐 할 거야?', '놀고 있었지 뭐. 심심하면 “스캔”이나 한 번 돌려 보자!'],
+    coach: ['대기 중이다. 지시를 내려라.', '놀지 않는다. 할 일을 말해라.'],
+    night: ['조용히 대기하고 있었어요. 필요하면 불러 주세요.', '홀로데스크를 살짝 밝혀 두고 기다리고 있었어요.']
+  });
+  if (/심심해|심심하다|심심한데|뭐할게없|할게없|할거없/.test(norm)) return modeReply({
+    default: '그럼 홀로데스크에서 모델을 바꿔 보거나 “분해”를 말해 부품이 공중으로 펼쳐지는 걸 구경해 보세요. “골드 모드”로 테마를 바꾸는 것도 재밌어요.',
+    friendly: '심심하면 “스캔” 돌리고 “분해”로 부품 다 흩어 놓고 놀아 봐! 골드 테마도 이뻐.',
+    coach: '심심하면 푸시업 10개부터 해라. 그리고 “분해”로 모델이나 구경해라.',
+    night: '그럴 땐 “골드 모드”로 불을 살짝 바꾸고 크리스탈 모델을 천천히 돌려 보세요.'
+  });
+  if (/배고파|배고픈데|배가고파|출출|간식|뭐먹/.test(norm)) return modeReply({
+    default: '배고프시면 따뜻한 물 한 잔 먼저 마시고, 단백질이 있는 걸 가볍게 챙겨 드세요. 늦은 밤 야식은 조금만요.',
+    friendly: '배고파? 밥 반 공기랑 고기 좀 먹고, 과자는 조금만!',
+    coach: '배고프면 물부터 마시고 단백질을 먹어라. 과자·탄산은 금지다.',
+    night: '늦은 밤이면 가볍게 우유나 달걀 하나 정도만 드세요. 많이 먹으면 잠을 방해해요.'
+  });
+  if (/피곤|졸려|졸리|힘들어|힘드네|지쳤|지쳐|피곤해/.test(norm)) return modeReply({
+    default: '고생 많으셨어요. 어깨를 펴고 물 한 잔 마시고 5분만 쉬어 가요. 오늘은 잠을 조금 일러 보세요.',
+    friendly: '많이 피곤했구나. 물 마시고 잠깐 눕자. 아무것도 안 해도 돼!',
+    coach: '피곤하면 5분만 쉬고 다시 집중해라. 밤에는 제때 자야 다음 날이 살아난다.',
+    night: '많이 지치셨군요… 불을 낮추고 푹 쉬세요. 내일 다시 시작해도 돼요.'
+  });
+  if (/수학/.test(norm)) return modeReply({
+    default: '수학은 풀이를 눈으로만 보지 말고 한 줄씩 손으로 써 봐야 해요. 막히면 답을 먼저 보기 전에 어떤 개념인지 힌트부터 물어보세요.',
+    friendly: '수학은 손으로 써야 머리에 남아! 모르는 건 나한테 힌트 달라고 해.',
+    coach: '수학은 답을 베끼기 전에 풀이 과정을 끝까지 써라. 틀린 문제는 다시 풀어라.',
+    night: '수학은 오늘 배운 유형 하나만 골라 조용히 풀어 보면 충분해요.'
+  });
+  if (/영어|영단어|스펠링/.test(norm)) return modeReply({
+    default: '영어 단어는 짧게 여러 번 소리 내어 읽고, 예문 한 문장에 넣어 따라 말해 보면 잘 외워져요.',
+    friendly: '영단어는 소리 내어 3번 읽고 한 문장 만들어 봐. 금방 외워져!',
+    coach: '영어 단어는 입으로 소리 내어 반복해라. 눈으로만 보면 안 남는다.',
+    night: '영어 단어는 10개만 골라 조용히 읽고 주무세요.'
+  });
+  if (/공부|숙제|시험|복습|예습|암기|학원/.test(norm)) return modeReply({
+    default: '공부는 제일 하기 싫은 것부터 25분만 집중해 보세요. 다 하면 지금 몇 시인지 물어서 쉬는 시간도 챙겨요.',
+    friendly: '숙제부터 끝내자! 25분만 집중하고 좋아하는 거 하자.',
+    coach: '숙제는 지금 당장 시작해라. 25분 집중, 5분 휴식. 핸드폰은 멀리 둬라.',
+    night: '지금 한 과목만 골라 20분만 해 보세요. 다 하면 푹 쉬어요.'
+  });
+  if (/운동|줄넘기|근력|푸쉬업|팔굽혀펴기|플랭크|웨이트/.test(norm)) return modeReply({
+    default: '운동 전 5분 스트레칭을 꼭 하고, 줄넘기는 50개씩 나눠서 10세트 해 보세요. 끝나면 단백질과 물을 챙겨요.',
+    friendly: '줄넘기 50개씩 나눠서 10세트 가자! 끝나고 맛있는 거 먹되 과자는 참기.',
+    coach: '5분 준비운동, 10회 3세트, 줄넘기 50개 × 10세트. 지금 당장 시작해라.',
+    night: '밤 운동은 가볍게 스트레칭이나 줄넘기 몇 세트만 하고 푹 쉬세요.'
+  });
+  if (/농구|슛|드리블/.test(norm)) return modeReply({
+    default: '농구 좋아요! 뛰기 전에 무릎·발목 스트레칭 5분부터 챙기고, 물을 조금씩 자주 마셔요. 오늘 슛 몇 개 넣어 봤어요?',
+    friendly: '농구 최고지! 스트레칭 잊지 말고 슛감 좋아지면 알려 줘.',
+    coach: '농구 전 스트레칭 5분은 기본이다. 자유투 10개부터 넣어라.',
+    night: '농구는 즐거웠어요? 밤에는 몸을 푹 풀고 일찍 자요.'
+  });
+  if (/다이어트|살빼|체중|몸무게|감량|뱃살/.test(norm)) return modeReply({
+    default: '급하게 굶기보다 밥은 두세 공기 중 3분의 2만, 단백질은 꼭 챙기고 단 음료부터 줄여 보세요. 일주일에 0.5kg 정도면 충분해요.',
+    friendly: '음료·과자·야식만 줄여도 금방 가! 굶지는 말고 밥은 2/3만 먹자.',
+    coach: '음료·과자·야식 금지. 밥 2/3, 단백질 챙기고, 줄넘기 500개. 지킨다.',
+    night: '내일의 몸을 위해 오늘은 야식만 참아요. 급하게 뺄 필요 없어요.'
+  });
+  if (/웃긴거|웃긴|농담|개그|재밌는거|웃겨줘|웃기|아재개그|유머/.test(norm)) {
+    const jokes = [
+      '도형이 원에게 말했어요. “넌 너무 속이 뻔해.” 원이 답했죠. “넌 각 잡고 사네.”',
+      '농구공이 시험을 못 본 이유는 뭐게요? 자꾸 튀어서요.',
+      '수학책이 아플 때 하는 말은? “분수 좀 맞았어요.”',
+      '배고픈 AI는 뭐라고 할까요? “밥 줘… 아니, 데이터 줘.”',
+      '3D 모델이 분해 뷰를 좋아하는 이유는? 마음속까지 다 보여서요.',
+      '제가 자비스라서 그런가요. 자꾸 자비스럽게 웃게 되네요.'
+    ];
+    const j = jokes[Math.floor(Math.random() * jokes.length)];
+    return modeReply({ default: j, friendly: j + ' (하하)', coach: j + ' 웃었으면 다시 할 일 해라.', night: j + ' 조용히 웃고 푹 쉬어요.' });
+  }
+  if (/칭찬|칭찬해|잘했어|잘한다|멋지다|멋져|대단/.test(norm)) return modeReply({
+    default: '정말 잘하고 계세요, 사용자님. 오늘 노력한 건 분명히 쌓이고 있어요.',
+    friendly: '완전 잘하고 있어! 진짜 멋지다!',
+    coach: '잘했다. 하지만 방심하지 말고 한 번 더 해라.',
+    night: '오늘도 수고 많았어요. 충분히 잘해 왔어요.'
+  });
+  if (/응원|화이팅|파이팅|힘내|위로|토닥|격려/.test(norm)) return modeReply({
+    default: '응원합니다, 사용자님. 작은 것부터 하나씩 해 나가면 돼요. 화이팅!',
+    friendly: '할 수 있어! 내가 항상 응원하고 있을게. 파이팅!',
+    coach: '지금 힘든 건 성장하는 중이라는 뜻이다. 일어나서 계속 가라.',
+    night: '괜찮아요, 천천히 해도 돼요. 오늘 하루도 수고했어요.'
+  });
+  if (/지금뭐하|어떻게지내|기분|잘지내/.test(norm)) return '홀로데스크는 정상 가동 중입니다. ' + currentMode().label + '로 대기 중이에요. 오늘은 어떤 걸 해 볼까요?';
   return null;
 }
 
+/* ---------------- v4: Gemini API (user's own key, stored only on this device) ---------------- */
+async function callGeminiAI(text){
+  const key = (config.geminiKey || '').trim();
+  if (!key) { const e = new Error('Gemini API 키가 설정되지 않았어요'); e.status = 400; throw e; }
+  const ctrl = new AbortController();
+  const to = setTimeout(function(){ ctrl.abort(); }, 60000);
+  try {
+    const nowTxt = new Date().toLocaleString('ko-KR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const contents = [];
+    chatHistory.slice(-12).forEach(function(m){
+      if ((m.role === 'user' || m.role === 'assistant') && m.content) {
+        contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] });
+      }
+    });
+    const last = contents[contents.length - 1];
+    if (!last || last.role !== 'user') contents.push({ role: 'user', parts: [{ text: String(text || '') }] });
+    const model = (config.model || AI_PRESETS.gemini.model).trim();
+    const r = await fetch(GEMINI_ENDPOINT + '/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: buildSystemPrompt() + '\n현재 시각: ' + nowTxt }] },
+        contents: contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 512 }
+      })
+    });
+    const rawBody = await r.text();
+    if (!r.ok) {
+      let msg = 'HTTP ' + r.status;
+      try { const ej = JSON.parse(rawBody); if (ej && ej.error && ej.error.message) msg += ' · ' + String(ej.error.message).slice(0, 140); } catch (e) {}
+      const err = new Error(msg); err.status = r.status; throw err;
+    }
+    clearTimeout(to);
+    let j = null; try { j = JSON.parse(rawBody); } catch (e) {}
+    const parts = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    let content = '';
+    for (let i = 0; i < parts.length; i++) { if (parts[i] && !parts[i].thought && typeof parts[i].text === 'string') content += parts[i].text; }
+    content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    if (!content) {
+      const block = j && j.promptFeedback && j.promptFeedback.blockReason;
+      throw new Error(block ? ('응답이 차단되었어요 (' + block + ')') : '빈 응답');
+    }
+    return content;
+  } catch (err) {
+    clearTimeout(to);
+    throw err;
+  }
+}
+
 async function callLocalAI(text){
+  if (config.provider === 'gemini') return callGeminiAI(text);
   const ctrl = new AbortController();
   const to = setTimeout(function(){ ctrl.abort(); }, 60000);
   try {
@@ -3443,22 +3887,38 @@ async function respondWithAI(text){
   const typing = renderChatMessage('ai', '자비스가 생각 중…', 'typing');
   let reply = null;
   let viaAI = false;
-  if (config.provider !== 'off') {
+  const provider = config.provider;
+  // 원격 호스트(폰)에서 127.0.0.1 같은 로컬 주소는 시도조차 하지 않는다
+  const unreachableLocal = (provider === 'ollama' || provider === 'openjarvis') && isRemoteHost() && isLoopbackUrl(config.url);
+  // 이미 오프라인으로 확인된 서버에는 매 메시지마다 요청→오류 도배를 하지 않는다 (설정 저장·성공 시 초기화)
+  const skipKnownOffline = (state.aiOnline === false && state.aiOfflineNotified);
+  if (provider !== 'off' && !unreachableLocal && !skipKnownOffline) {
     try {
       reply = await callLocalAI(text);
       viaAI = true;
+      state.aiOfflineNotified = false;
       if (state.aiOnline !== true) setAiStatus('connected', state.aiResolvedModel || config.model);
     } catch (err) {
       console.warn('[HoloDesk] AI request failed:', err && err.message ? err.message : err);
       setAiStatus('offline');
-      renderChatMessage('sys', aiProviderLabel() + ' 서버에 연결하지 못했어요 — 내장 비서로 답합니다.');
+      if (!state.aiOfflineNotified) {
+        state.aiOfflineNotified = true;
+        if (provider === 'gemini') {
+          const status = err && err.status;
+          let hint = 'Gemini에 연결하지 못했어요 — ⚙ AI 설정에서 키·모델을 확인해 주세요. 내장 비서로 답합니다.';
+          if (status === 400 || status === 401 || status === 403) hint = 'Gemini API 키가 올바르지 않거나 권한이 없어요 — ⚙ AI 설정에서 키를 확인해 주세요. 내장 비서로 답합니다.';
+          else if (status === 429) hint = 'Gemini 사용량 한도를 넘었어요 — 잠시 뒤 다시 시도하거나 ⚙ AI 설정에서 다른 모델을 골라 주세요. 내장 비서로 답합니다.';
+          else if (status === 404) hint = 'Gemini 모델 이름을 찾을 수 없어요 — ⚙ AI 설정에서 모델을 확인해 주세요. 내장 비서로 답합니다.';
+          renderChatMessage('sys', hint);
+        } else {
+          renderChatMessage('sys', aiProviderLabel() + ' 서버에 연결하지 못했어요 — 내장 비서로 답합니다.');
+        }
+      }
     }
   }
   if (reply === null || reply === undefined || reply === '') {
     const fb = builtinReply(text);
-    if (fb) reply = fb;
-    else if (config.provider === 'off') reply = '지금은 내장 비서 모드라서 그 질문에는 답하기 어려워요. “스캔”, “합쳐”, “확대” 같은 3D 명령은 바로 실행할 수 있어요. ⚙ AI 설정에서 로컬 AI를 켜면 대화에 답해 드려요.';
-    else reply = '로컬 AI 서버(' + aiProviderLabel() + ')에 연결하지 못했어요. Ollama 앱을 켜거나 ⚙ AI 설정을 확인해 주세요. 3D 명령은 “스캔”, “합쳐”, “확대”처럼 말하면 바로 실행됩니다.';
+    reply = fb || builtinFallbackReply();
     viaAI = false;
   }
   const parsed = extractCommands(reply);
@@ -4657,45 +5117,82 @@ function updateTelemetry(force){
 }
 
 /* settings modal */
+function maskKey(k){ k = String(k || ''); if (!k) return ''; return k.length <= 8 ? '••••' : (k.slice(0, 4) + '…' + k.slice(-4)); }
+function updateGeminiKeyUI(){
+  const inp = $('cfgGeminiKey'); if (!inp) return;
+  const saved = (config.geminiKey || '').trim();
+  const typed = (inp.value || '').trim();
+  const st = $('cfgGeminiKeyState');
+  if (st) {
+    if (!saved && !typed) st.textContent = '아직 저장된 키가 없습니다.';
+    else if (typed && typed !== saved) st.textContent = '입력됨: ' + maskKey(typed) + ' — 저장을 누르면 이 기기의 localStorage에만 저장됩니다.';
+    else st.textContent = '저장된 키: ' + maskKey(saved) + ' — 이 기기의 localStorage에만 보관 중';
+  }
+  const clr = $('btnClearGeminiKey'); if (clr) clr.disabled = !saved && !typed;
+}
 function applyProviderPresetUI(updateFields){
   const p = $('cfgProvider').value;
   const preset = AI_PRESETS[p] || AI_PRESETS.off;
-  $('cfgUrlHelp').innerHTML = preset.urlHelp;
+  const isGem = p === 'gemini';
+  const isOff = p === 'off';
+  const hasUrl = !isOff && !isGem;
+  $('cfgUrlHelp').innerHTML = preset.urlHelp || '';
   $('cfgModelHelp').innerHTML = preset.modelHelp || '';
-  const has = p !== 'off';
-  $('cfgUrl').disabled = !has; $('cfgModel').disabled = !has;
+  $('cfgUrlField').style.display = hasUrl ? '' : 'none';
+  $('cfgUrl').disabled = !hasUrl;
+  $('cfgModelField').style.display = isOff ? 'none' : '';
+  $('cfgModel').disabled = isOff;
+  $('cfgModel').placeholder = isGem ? 'gemini-2.5-flash' : 'qwen3.5:2b';
+  $('cfgGeminiField').hidden = !isGem;
   if (updateFields) {
     const cur = $('cfgUrl').value.trim();
     const isPresetUrl = Object.keys(AI_PRESETS).some(function(k){ return AI_PRESETS[k].url && AI_PRESETS[k].url === cur; });
-    if (has && (!cur || isPresetUrl)) $('cfgUrl').value = preset.url;
-    if (has) { const cm = $('cfgModel').value.trim(); if (!cm || cm === 'qwen3.5:2b') $('cfgModel').value = preset.model; }
-    if (!has) { $('cfgUrl').value = ''; $('cfgModel').value = ''; }
+    if (hasUrl && (!cur || isPresetUrl)) $('cfgUrl').value = preset.url;
+    if (isOff) { $('cfgUrl').value = ''; $('cfgModel').value = ''; }
+    if (isGem) {
+      const cm = $('cfgModel').value.trim();
+      if (!cm || cm === AI_PRESETS.ollama.model || cm === AI_PRESETS.openjarvis.model) $('cfgModel').value = AI_PRESETS.gemini.model;
+    } else if (hasUrl) {
+      const cm = $('cfgModel').value.trim();
+      if (!cm || GEMINI_MODEL_LIST.indexOf(cm) >= 0) $('cfgModel').value = preset.model;
+    }
   }
-  $('btnAiTest').disabled = !has;
+  updateGeminiKeyUI();
+  $('btnAiTest').disabled = isOff;
 }
 function isLanAccess(){ return !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname || ''); }
 function openSettings(){
   const lanNote = $('settingsLanNote');
   if (lanNote) {
-    if (isLanAccess()) {
+    if (isRemoteHost()) {
+      lanNote.style.display = 'block';
+      lanNote.innerHTML = '🌐 지금 원격 주소(<b>' + (location.hostname || '') + '</b>)에서 열었어요. 이 기기에서는 <b>127.0.0.1</b> 로컬 AI(Ollama)에 닿지 않으므로 조용한 <b>내장 비서</b>로 동작합니다. 폰·LTE에서도 진짜 AI 대화를 하려면 엔진을 <b>Gemini API</b>로 바꾸고 Google AI Studio에서 발급받은 무료 API 키를 넣어 보세요.';
+    } else if (isLanAccess()) {
       lanNote.style.display = 'block';
       lanNote.innerHTML = '📱 지금 폰·패드에서 접속 중입니다. 기본 주소 <b>127.0.0.1</b>은 PC가 아니라 이 기기를 가리키므로, PC에서 도는 Ollama를 쓰려면 PC 주소(예: <b>http://' + location.hostname + ':11434/api/chat</b>)로 바꾸세요. PC의 Ollama도 LAN에 열어야 합니다 (README 13번).';
     } else { lanNote.style.display = 'none'; }
   }
   if (window.__JARVIS_INSTALL__ && window.__JARVIS_INSTALL__.setUI) { try { window.__JARVIS_INSTALL__.setUI(); } catch (e) {} }
-  const p = config.provider || 'ollama';
+  const p = config.provider || (isRemoteHost() ? 'off' : 'ollama');
   $('cfgProvider').value = p;
-  $('cfgUrl').value = config.url || (AI_PRESETS[p] ? AI_PRESETS[p].url : '');
+  $('cfgUrl').value = (p === 'ollama' || p === 'openjarvis') ? (config.url || (AI_PRESETS[p] ? AI_PRESETS[p].url : '')) : '';
   $('cfgModel').value = config.model || '';
+  $('cfgGeminiKey').value = config.geminiKey || '';
+  $('cfgGeminiKey').type = 'password';
+  $('btnToggleGeminiKey').textContent = '보기';
+  $('btnToggleGeminiKey').setAttribute('aria-pressed', 'false');
   $('cfgRate').value = String(config.rate || 1.05);
   $('cfgRateVal').textContent = Number($('cfgRate').value).toFixed(2) + '×';
   $('cfgExplodeMin').value = String(config.explodeMin == null ? 0.12 : config.explodeMin);
   $('cfgExplodeMinVal').textContent = Number($('cfgExplodeMin').value).toFixed(2);
   $('cfgPinchSens').value = String(config.pinchSens == null ? 1 : config.pinchSens);
   $('cfgPinchSensVal').textContent = Number($('cfgPinchSens').value).toFixed(2) + '×';
+  $('cfgClapSens').value = String(config.clapSens == null ? 5 : config.clapSens);
+  $('cfgClapSensVal').textContent = String($('cfgClapSens').value);
   updateMicAudioUI();
+  updateClapUI();
   applyProviderPresetUI(false);
-  const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '연결 테스트로 로컬 AI 서버 상태를 확인할 수 있어요.';
+  const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '연결 테스트로 AI 서버 상태를 확인할 수 있어요.';
   $('settingsOverlay').classList.add('show');
 }
 function closeSettings(){ $('settingsOverlay').classList.remove('show'); }
@@ -4801,6 +5298,8 @@ function animate(){
 
   // v2: audio wave HUD (every frame, cheap 2D canvas)
   try { waveDraw(dt); } catch (e) {}
+  // v4: 박수 두 번 감지 (선택 — 켜져 있을 때만)
+  try { clapDetectTick(); } catch (e) {}
 
   // v3: part callout (leader line) · CAD dimension labels · hover box (DOM/box updates only while active)
   try { if (state.selectedPart) updatePartCallout(); } catch (e) {}
@@ -4922,6 +5421,24 @@ function init(){
 
   /* settings modal */
   $('cfgProvider').addEventListener('change', function(){ applyProviderPresetUI(true); const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '엔진을 바꿨습니다. 연결 테스트로 확인해 보세요.'; });
+  $('cfgGeminiKey').addEventListener('input', updateGeminiKeyUI);
+  $('btnToggleGeminiKey').addEventListener('click', function(){
+    const inp = $('cfgGeminiKey');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    this.textContent = show ? '숨기기' : '보기';
+    this.setAttribute('aria-pressed', show ? 'true' : 'false');
+  });
+  $('btnClearGeminiKey').addEventListener('click', function(){
+    $('cfgGeminiKey').value = '';
+    config.geminiKey = ''; saveConfig();
+    updateGeminiKeyUI();
+    if (config.provider === 'gemini') setAiStatus('offline');
+    const tr = $('aiTestResult'); tr.className = ''; tr.textContent = '저장된 Gemini API 키를 삭제했습니다. (기기 localStorage에서도 지워짐)';
+    addLog('Gemini API 키 삭제', 'SYS');
+  });
+  $('btnClapWake').addEventListener('click', function(){ toggleClapWake(); });
+  $('cfgClapSens').addEventListener('input', function(){ $('cfgClapSensVal').textContent = this.value; config.clapSens = clamp(parseInt(this.value, 10) || 5, 1, 10); saveConfig(); });
   $('cfgRate').addEventListener('input', function(){ $('cfgRateVal').textContent = Number(this.value).toFixed(2) + '×'; });
   $('cfgExplodeMin').addEventListener('input', function(){ $('cfgExplodeMinVal').textContent = Number(this.value).toFixed(2); config.explodeMin = clamp(parseFloat(this.value) || 0.12, 0.06, 0.24); saveConfig(); });
   $('cfgPinchSens').addEventListener('input', function(){ $('cfgPinchSensVal').textContent = Number(this.value).toFixed(2) + '×'; config.pinchSens = clamp(parseFloat(this.value) || 1, 0.5, 2); saveConfig(); });
@@ -4930,19 +5447,30 @@ function init(){
   $('settingsOverlay').addEventListener('click', function(e){ if (e.target === this) closeSettings(); });
   $('btnSettingsSave').addEventListener('click', function(){
     const p = $('cfgProvider').value;
+    const gKey = $('cfgGeminiKey').value.trim();
+    if (p === 'gemini' && !gKey) {
+      const st = $('aiTestResult'); st.className = 'err';
+      st.textContent = 'Gemini API 키를 먼저 입력해 주세요. Google AI Studio에서 무료로 발급받을 수 있어요.';
+      $('cfgGeminiKey').focus();
+      return;
+    }
     config.provider = p;
-    config.url = (p === 'off') ? '' : ($('cfgUrl').value.trim() || AI_PRESETS[p].url);
-    config.model = (p === 'off') ? '' : $('cfgModel').value.trim();
+    config.url = (p === 'ollama' || p === 'openjarvis') ? ($('cfgUrl').value.trim() || AI_PRESETS[p].url) : '';
+    config.model = (p === 'off') ? '' : ($('cfgModel').value.trim() || (p === 'gemini' ? AI_PRESETS.gemini.model : ''));
+    config.geminiKey = gKey;
+    config.cfgVer = CFG_VER;
     config.rate = clamp(parseFloat($('cfgRate').value) || 1.05, 0.7, 1.4);
     config.explodeMin = clamp(parseFloat($('cfgExplodeMin').value) || 0.12, 0.06, 0.24);
     config.pinchSens = clamp(parseFloat($('cfgPinchSens').value) || 1, 0.5, 2);
     saveConfig();
     state.aiResolvedModel = null;
+    state.aiOfflineNotified = false;
     closeSettings();
     addLog('AI 설정 저장 — ' + aiProviderLabel() + (config.model ? ' · ' + config.model : ''), 'SYS');
     setAiStatus(null);
     probeAI(false).then(function(ok){
-      if (ok) toast('로컬 AI(' + aiProviderLabel() + ') 연결 성공', 'ok');
+      if (ok) toast(aiProviderLabel() + ' 연결 성공', 'ok');
+      else if (config.provider === 'gemini') toast('Gemini 연결에 실패했어요 — ⚙ AI 설정에서 키·모델을 확인해 주세요', 'warn');
       else if (config.provider !== 'off') toast(aiProviderLabel() + ' 서버에 연결하지 못했어요 — 내장 비서로 계속 동작합니다', 'warn');
     });
   });
@@ -4952,6 +5480,34 @@ function init(){
     const url = $('cfgUrl').value.trim() || (AI_PRESETS[p] ? AI_PRESETS[p].url : '');
     const model = $('cfgModel').value.trim();
     if (p === 'off') { st.className = 'ok'; st.textContent = '내장 비서 모드: 네트워크 없이 3D 명령과 기본 응답이 동작합니다.'; return; }
+    if (p === 'gemini') {
+      const key = $('cfgGeminiKey').value.trim();
+      if (!key) { st.className = 'err'; st.textContent = 'Gemini API 키를 먼저 입력해 주세요. Google AI Studio에서 무료로 발급받을 수 있어요.'; return; }
+      st.className = ''; st.textContent = 'Gemini 연결 테스트 중…';
+      try {
+        const gModel = model || AI_PRESETS.gemini.model;
+        const gCtrl = new AbortController();
+        const gTo = setTimeout(function(){ gCtrl.abort(); }, 8000);
+        const r = await fetch(GEMINI_ENDPOINT + '/models/' + encodeURIComponent(gModel), { headers: { 'x-goog-api-key': key }, signal: gCtrl.signal });
+        clearTimeout(gTo);
+        if (!r.ok) {
+          let detail = ''; try { const ej = await r.json(); detail = (ej && ej.error && ej.error.message) ? ' · ' + String(ej.error.message).slice(0, 140) : ''; } catch (e) {}
+          throw new Error('HTTP ' + r.status + detail);
+        }
+        const j = await r.json();
+        const nm = (j && j.name) ? String(j.name).replace(/^models\//, '') : gModel;
+        st.className = 'ok'; st.textContent = '연결 성공! Gemini가 응답했습니다. 모델 "' + nm + '" 사용 가능.';
+        state.aiOfflineNotified = false;
+      } catch (err) {
+        st.className = 'err';
+        const msg = (err && err.message) ? err.message : 'network error';
+        let hint = '키가 올바른지, Google AI Studio에서 Gemini API가 사용 설정인지 확인하세요.';
+        if (/429/.test(msg)) hint = '무료 한도를 넘었어요. 잠시 뒤 다시 시도하거나 다른 모델을 골라 보세요.';
+        else if (/404/.test(msg)) hint = '모델 이름을 찾을 수 없어요. 기본 gemini-2.5-flash로 다시 시도해 보세요.';
+        st.textContent = '연결 실패 — ' + hint + ' [오류: ' + msg.slice(0, 160) + ']';
+      }
+      return;
+    }
     st.className = ''; st.textContent = '연결 테스트 중…';
     try {
       const ctrl = new AbortController();
@@ -4971,6 +5527,7 @@ function init(){
         else msg += '모델 "' + model + '" 확인.';
       } else if (names.length) msg += '사용 가능한 모델: ' + names.slice(0, 5).join(', ');
       st.className = 'ok'; st.textContent = msg;
+      state.aiOfflineNotified = false;
     } catch (err) {
       st.className = 'err';
       const hint = (p === 'ollama')
@@ -5013,6 +5570,7 @@ function init(){
     const ok = await startCamera();
     setTimeout(function(){ setSpeechOn(true, { silent: true }); }, 250);
     if (config.micAudio && !micFx.active) { try { startMicAudio(); } catch (e) {} }
+    if (config.clapWake && !clapFx.active) { try { startClapDetect(); } catch (e) {} }
     if (!ok) addLog('카메라 없이 계속 — 마우스 드래그·휠로 조작하세요', 'SYS');
   });
   $('btnBootNoCam').addEventListener('click', function(){
@@ -5020,6 +5578,7 @@ function init(){
     addLog('홀로데스크 가동 (카메라 없이)', 'SYS');
     toast('마우스 드래그·휠로 조작하세요. 카메라 버튼으로 언제든 손 추적을 켤 수 있어요', 'ok');
     if (config.micAudio && !micFx.active) { try { startMicAudio(); } catch (e) {} }
+    if (config.clapWake && !clapFx.active) { try { startClapDetect(); } catch (e) {} }
     updateTelemetry(true);
   });
 
@@ -5028,12 +5587,15 @@ function init(){
   resetView({ modes: true, separate: false });
   applyTheme(config.theme || 'cyan', 'SYS', true);
   updateMicAudioUI();
+  updateClapUI();
   tickClock();
   setInterval(tickClock, 500);
 
   /* chat welcome */
   renderChatMessage('ai', currentMode().greeting() + ' “자비스”라고 부르거나 아래에 질문을 입력해 주세요.');
-  renderChatMessage('sys', '⚙ AI 설정에서 무료 로컬 AI(Ollama · OpenJarvis)를 연결하면 어떤 질문에도 답해 드려요. 연결 전에도 3D 명령과 기본 대화는 바로 동작합니다.');
+  renderChatMessage('sys', isRemoteHost()
+    ? '⚙ AI 설정에서 Gemini API 키를 넣으면 폰에서도 어떤 질문에든 답해 드려요. 키가 없어도 3D 명령과 일상 대화·계산은 바로 동작합니다.'
+    : '⚙ AI 설정에서 무료 로컬 AI(Ollama · OpenJarvis) 또는 Gemini API 키를 연결하면 어떤 질문에도 답해 드려요. 연결 전에도 3D 명령과 일상 대화는 바로 동작합니다.');
 
   updateMicUI(); reflectUI(); updateTelemetry(true);
   memoRender();
@@ -5047,7 +5609,10 @@ function init(){
   }
   if (document.fonts && document.fonts.ready) { try { document.fonts.ready.then(function(){ updateMobileMetrics(); }); } catch (e) {} }
   probeAI(true);
-  setInterval(function(){ if (config.provider !== 'off' && !state.aiBusy && !chatBusy && !document.hidden) probeAI(true); }, 45000);
+  setInterval(function(){
+    const localProv = config.provider === 'ollama' || config.provider === 'openjarvis';
+    if (localProv && !(isRemoteHost() && isLoopbackUrl(config.url)) && !state.aiBusy && !chatBusy && !document.hidden) probeAI(true);
+  }, 45000);
 
   // lightweight runtime inspection hook (used by automated smoke tests; contains no personal data)
   if (window.__JARVIS__) {
@@ -5064,6 +5629,11 @@ function init(){
         theme: state.theme, themeCss: getComputedStyle(document.body).getPropertyValue('--cy').trim(),
         dims: state.dims, dimBox: dimFrame.size ? { x: dimFrame.size.x, y: dimFrame.size.y, z: dimFrame.size.z } : null,
         micAudio: micFx.active, micLevel: micFx.level, explodeMin: config.explodeMin, pinchSens: config.pinchSens,
+        // v4
+        provider: config.provider, model: config.model, geminiKeySet: !!(config.geminiKey && config.geminiKey.trim()),
+        remoteHost: isRemoteHost(), migrated: configMigrated, aiOfflineNotified: state.aiOfflineNotified,
+        clapWake: !!config.clapWake, clapActive: clapFx.active, clapSens: config.clapSens, clapThreshold: clapThreshold(), clapCount: clapFx.claps, clapPeak: clapFx.peak,
+        chatHistoryLen: chatHistory.length,
         selectedPart: state.selectedPart ? { name: state.selectedPart.info.name, idx: state.selectedPart.idx, total: state.selectedPart.total, material: state.selectedPart.info.material } : null,
         calloutVisible: !!(state.selectedPart && calloutEls.card && !calloutEls.card.hidden && !calloutEls.card.classList.contains('hidden-vis')),
         hoverPart: hoverState.obj ? partInfoFor(hoverState.obj).name : null
@@ -5083,6 +5653,11 @@ function init(){
     window.__JARVIS__.setMicAudio = function(on){ return on ? startMicAudio() : Promise.resolve(stopMicAudio(false)); };
     window.__JARVIS__.setDims = function(on){ return setDims(!!on, 'UI'); };
     window.__JARVIS__.applyTheme = function(k){ return applyTheme(k, 'UI'); };
+    // v4 test hooks (personal data 없음)
+    window.__JARVIS__.feedClapPeak = function(peak, t){ return feedClapPeak(Number(peak), t == null ? performance.now() : Number(t)); };
+    window.__JARVIS__.setClapWake = function(on){ if (on) return startClapDetect(); config.clapWake = false; saveConfig(); stopClapDetect(true); updateClapUI(); return Promise.resolve(false); };
+    window.__JARVIS__.askBuiltin = function(text){ return builtinReply(text); };
+    window.__JARVIS__.getAIConfig = function(){ return { provider: config.provider, url: config.url, model: config.model, geminiKeySet: !!(config.geminiKey && config.geminiKey.trim()), clapWake: !!config.clapWake, clapSens: config.clapSens, cfgVer: config.cfgVer }; };
   }
 
   animate();
